@@ -12,7 +12,7 @@ from typing import Annotated, Optional
 
 import typer
 
-from . import api as speech_api, engines, home as home_dir, runtime, server, voices
+from . import api as speech_api, colab, engines, home as home_dir, runtime, server, voices
 from .audio import AudioError, Backend, render
 from .say import merge_speech, say as say_loop
 from .ssml import MAX_BYTES, SSMLError, Speech, Style, compile_ssml, event_dict
@@ -70,6 +70,13 @@ def load_config(ctx, voice=None, engine=None):
 
 
 def ensure_server(config):
+    if engines.ENGINES[config["engine"]]["kind"] == "s2cpp" and colab.enabled(config):
+        if config.get("server", {}).get("auto_start", True) and not colab.ready(config):
+            typer.echo(f"Starting S2 on a Colab {colab.gpu(config)} (about 3 minutes for a new VM; "
+                       "stop it with: server stop)...", err=True)
+        server.ensure(config)
+        config["origin"] = {"engine": "s2", **colab.origin(colab.load())}
+        return
     voicevox = engines.ENGINES[config["engine"]]["kind"] == "voicevox"
     if (not server.voicevox_ready(config) if voicevox
             else not all(server.reachable(one) for one in server.instances(config))):
@@ -83,6 +90,23 @@ def ensure_server(config):
                                  "start it with: server start --engine voicevox")
         typer.echo(f"Starting the {label} server in the background (stop it with: server stop)...", err=True)
     server.ensure(config)
+
+
+def prepare(ctx, voice=None, engine=None, fallback=True):
+    """load_config, then start the engine's server. When S2 on Colab cannot start, switch to the
+    config's `fallback` engine (same voice) before anything is synthesized; never with --engine."""
+    config = load_config(ctx, voice, engine)
+    try:
+        ensure_server(config)
+    except colab.ColabError as exc:
+        other = config.get("fallback")
+        if not fallback or engine or not other:
+            raise
+        typer.echo(f"WARNING: {exc} [{exc.reason}]; using {engines.check(other)} instead", err=True)
+        config = load_config(ctx, voice, other)
+        ensure_server(config)
+        config["origin"] = {"engine": config["engine"], "fallback_reason": str(exc.reason)}
+    return config
 
 
 def read_document(source):
@@ -208,17 +232,19 @@ def speak(ctx: typer.Context,
           voice: VoiceOption = None,
           engine: EngineOption = None):
     """Render an SSML presentation to WAV."""
-    config = load_config(ctx, voice, engine)
     events, warnings = compile_ssml(read_document(source))
     for warning in warnings:
         typer.echo("WARNING: " + warning, err=True)
+    if not force and (output.exists() or output.with_suffix(".json").exists()):
+        raise AudioError("Output exists; choose another filename or use --force")  # Before a VM starts.
+    config = prepare(ctx, voice, engine)
     limit = engines.request_chars(config)
     if limit:
         events = merge_speech(events, limit)  # Fewer, longer requests for engines that prefer them.
-    ensure_server(config)
-    report = render(events, Backend(config), output, play=play, force=force)
+    backend = Backend(config)
+    report = render(events, backend, output, play=play, force=force)
     typer.echo(json.dumps({"output": str(output), "timing": str(output.with_suffix(".json")),
-                           "engine": config["engine"],
+                           **engines.origin(config),
                            "first_speech_pcm_seconds": report["first_speech_pcm_seconds"],
                            "rtf_speech": report["rtf_speech"]}, ensure_ascii=False, indent=2))
 
@@ -256,17 +282,22 @@ def redo(ctx: typer.Context,
          = Path("outputs/presentation.wav"),
          voice: VoiceOption = None,
          engine: EngineOption = None):
-    """Regenerate some segments of a speak WAV in place; later times in its JSON move to match."""
+    """Regenerate some segments of a speak WAV in place; later times in its JSON move to match.
+
+    Without --engine it uses the engine recorded in the timing JSON, so one WAV never mixes engines."""
     from .redo import redo as redo_segments
-    config = load_config(ctx, voice, engine)
+    timing = output.with_suffix(".json")
+    if engine is None and timing.is_file():
+        engine = json.loads(timing.read_text(encoding="utf-8")).get("engine")
+    config = prepare(ctx, voice, engine, fallback=False)
     events, _ = compile_ssml(read_document(source))
     limit = engines.request_chars(config)
     if limit:
         events = merge_speech(events, limit)  # The same segments speak made.
-    ensure_server(config)
-    result = redo_segments(events, Backend(config), output, segment_numbers(segments))
-    typer.echo(json.dumps({"output": str(output), "timing": str(output.with_suffix(".json")),
-                           "engine": config["engine"], "redone": result}, ensure_ascii=False, indent=2))
+    backend = Backend(config)
+    result = redo_segments(events, backend, output, segment_numbers(segments))
+    typer.echo(json.dumps({"output": str(output), "timing": str(timing), **engines.origin(config),
+                           "redone": result}, ensure_ascii=False, indent=2))
 
 
 @app.command()
@@ -278,8 +309,7 @@ def say(ctx: typer.Context,
         voice: VoiceOption = None,
         engine: EngineOption = None):
     """Speak typed text while it is generated."""
-    config = load_config(ctx, voice, engine)
-    ensure_server(config)
+    config = prepare(ctx, voice, engine)
     say_loop(Backend(config), " ".join(text or []), output)
 
 
@@ -303,8 +333,7 @@ def api(ctx: typer.Context,
     Point an OpenAI client at http://<this PC>:8000/v1 with the printed API key. A request's
     "voice" picks a registered voice by name and "model" an engine (omnivoice, voxcpm2, qwen3-tts, s2-pro).
     With --host 127.0.0.1 no key is needed."""
-    config = load_config(ctx, voice, engine)
-    ensure_server(config)
+    config = prepare(ctx, voice, engine)
     speech_api.serve(config, host, port, api_key)
 
 
@@ -330,11 +359,29 @@ def server_status(ctx: typer.Context, engine: Annotated[Optional[str], typer.Opt
     """Show which engine servers are listening and which process this tool started."""
     for info in server.status(load_config(ctx), engine):
         state = "listening" if info["listening"] else "not running"
-        owner = f", pid {info['pid']} (started here)" if info["pid"] else (
-            ", started elsewhere" if info["listening"] else "")
+        owner = ", on Colab (started here)" if info["listening"] and "colab" in info else (
+            f", pid {info['pid']} (started here)" if info["pid"] else (
+                ", started elsewhere" if info["listening"] else ""))
         typer.echo(f"{info['engine']}: {info['url']}: {state}{owner}")
         if info["log"]:
             typer.echo(f"  log: {info['log']}")
+        if "colab" in info:
+            typer.echo("  " + colab_line(info["colab"]))
+
+
+def colab_line(vm):
+    if vm is None:
+        return "Colab: no VM (server start allocates one)"
+    parts = [f"Colab VM {vm['session']}: {vm['gpu']}, " + ("running" if vm["running"] else "gone")]
+    if vm["minutes"] is not None:
+        parts.append(f"allocated {vm['minutes']:.0f} min ago")
+    if vm["idle_minutes"] is not None:
+        parts.append(f"last request {vm['idle_minutes']:.0f} min ago")
+    if vm.get("rate_per_hour") is not None:
+        parts.append(f"account usage {vm['rate_per_hour']:.2f} units/h")
+    if vm.get("balance") is not None:
+        parts.append(f"balance {vm['balance']:.2f} units")
+    return ", ".join(parts)
 
 
 @server_app.command("stop")
@@ -361,7 +408,10 @@ def engine_list(ctx: typer.Context):
         s2_ok = False
     for info in engines.status(config):
         mark = "*" if info["engine"] == config["engine"] else " "
-        if info["engine"] == "s2":
+        if info["engine"] == "s2" and colab.enabled(config):
+            state = (f"Colab {colab.gpu(config)}" if colab.EXECUTABLE.is_file()
+                     else "Colab: run local-tts engine build-colab")
+        elif info["engine"] == "s2":
             state = "ready" if s2_ok else "not set up (references/setup.md)"
         elif "installed" in info:
             state = ("ready" if info["installed"] and info["model"] else
@@ -381,6 +431,18 @@ def engine_install(name: Annotated[str, typer.Argument(help="omnivoice, voxcpm2 
     Uses the engine's locked dependencies (CUDA PyTorch on Windows, MPS-capable PyTorch on macOS)."""
     engines.install(engines.check(name), echo=typer.echo)
     typer.echo(f"Installed {name}. Try: local-tts say --engine {name} こんにちは。")
+
+
+@engine_app.command("build-colab")
+@handled
+def engine_build_colab(ctx: typer.Context):
+    """Build s2.cpp on a Colab GPU VM for Colab's CUDA into <home>/cache/colab/s2 (about 30 min).
+
+    Needed once, and again when Colab's CUDA changes (say/speak then report cuda_mismatch).
+    The VM stays up for S2 afterwards; server stop releases it."""
+    config = load_config(ctx, engine="s2")
+    path = colab.build(config, echo=typer.echo)
+    typer.echo(f"Built {path}; info in {colab.BUILD_INFO}")
 
 
 def speak_sample(config, text, output):
