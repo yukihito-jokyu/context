@@ -2,28 +2,26 @@
   "schema_version": 1,
   "skill": "local-tts",
   "skill_source": "utils/skills/media/local-tts/SKILL.md",
-  "skill_sha256": "08b891c514f952742bc6d93f64210b3999c461392365a9da1f874867cf53d7f5",
-  "recorded_at": "2026-12-09T11:30:41.096Z",
+  "skill_sha256": "03187c41146edd6cbc37222be9c803689a95a1baafec0966789b4806c1ff3f0e",
+  "recorded_at": "2026-12-09T11:55:29.263Z",
   "executor": "Claude Code（サブエージェント）",
   "runner": {
     "kind": "subagent",
-    "agent_id": "aa88a68e33ba6f193",
+    "agent_id": "ad79f497ea8b6b897",
     "task": "更新後のlocal-ttsのSKILL.mdに従い、2文のSSMLをplanで確認してQwen3-TTS（--engine qwen3-tts、Colabは使わない）と既定の声でspeakしてWAVにし、checkで読みを聞き取って原稿と照らし、誤読があればredoで直し、server stop --engine qwen3-ttsを実行するまで"
   },
   "input": "input.md",
-  "summary": "2文の日本語をSSMLにして区切りを確認し、Qwen3-TTS（手元、Colabは不使用）と既定の声で再生せずにWAVを生成しました。checkで1文目の「お集まり」が「オダマリ」と聞き取られたため誤読と判断し、1文目だけをredoで作り直して、再checkで正しく読めていることを確かめました。最終のWAVは4.88秒、-14.1 LUFSです。公開サイトにはWAVを掲載せず、原稿・区切り・区間ごとの時間・聞き取った読みを掲載しています。声の名前は伏せ字にしています。",
-  "stage": "WAVの生成、checkによる読みの確認、誤読1区間のredoと再check、server stopの実行まで。音声の試聴は未実施",
+  "summary": "2文の日本語をSSMLにして区切りを確認し、Qwen3-TTS（手元、Colabは不使用）と既定の声で再生せずにWAVを生成しました。checkで2区間とも正しく読めていることを確かめたため、redoは行っていません。最終のWAVは5.28秒、-14.0 LUFSです。公開サイトにはWAVを掲載せず、原稿・区切り・区間ごとの時間・聞き取った読みを掲載しています。声の名前は伏せ字にしています。",
+  "stage": "WAVの生成、checkによる読みの確認、server stopの実行まで。誤読がなかったためredoは不要。音声の試聴は未実施",
   "checks": [
     "doctorとengine listで、既定のエンジンqwen3-ttsがreadyであることを確認。何もダウンロードしていない",
     "--engine qwen3-ttsを指定したため、ColabのVMは確保していない（compute unitsは不使用）",
     "server statusで、Qwen3-TTSのサーバーが実行前から別に起動されている（started elsewhere）ことを確認",
     "planは発話2つ、警告0件",
-    "speakは再生せずに終了コード0で4.24秒の音声を生成（生成9.7秒、RTF 2.29）",
-    "checkの1回目: 区間1はホンジツワオダマリイタダキアリガトーゴザイマス（「お集まり」が「オダマリ」で誤読）、区間2はハッピョーノジカンワジューゴフンデス（正しい）",
-    "redo --segments 1で1文目だけを作り直し（6.7秒）。区間1の再checkはホンジツワオアツマリイタダキアリガトーゴザイマスで正しい",
-    "最後に全区間をcheckし、2区間とも正しいと判断（助詞のワと長音は書き方の違いとして扱う）",
-    "ffprobeで最終のWAVがpcm_s16le・24,000 Hz・モノラル、timingで4.88秒（2.96秒＋1.92秒）であることを確認",
-    "FFmpegのebur128で、最終のWAVが-14.1 LUFS、トゥルーピークが-1.8 dBFSであることを確認",
+    "speakは再生せずに終了コード0で5.28秒の音声を生成（生成11.8秒、RTF 2.24）",
+    "checkは区間1がホンジツワオアツマリイタダキアリガトーゴザイマス、区間2がハッピョーノジカンワジューゴフンデスで、2区間とも正しいと判断（助詞のワと長音は書き方の違いとして扱う）。redoは不要",
+    "ffprobeでWAVがpcm_s16le・24,000 Hz・モノラル、timingで5.28秒（2.96秒＋2.32秒）であることを確認",
+    "FFmpegのebur128で、WAVが-14.0 LUFS、トゥルーピークが-1.9 dBFSであることを確認",
     "server stop --engine qwen3-ttsは「No server started by this tool is running」。実行前から別に起動されていたサーバーは止めていない",
     "実行者は音声を聞けないため、アクセントとイントネーションは未確認。WAVは公開物に含めていない"
   ],
@@ -45,21 +43,12 @@
       "label": "区間ごとの時間（JSON）"
     },
     {
-      "file": "check-before-redo.json",
-      "label": "redo前のcheckの出力（JSON）"
-    },
-    {
       "file": "check.json",
-      "label": "redo後のcheckの出力（JSON）"
+      "label": "checkの出力（JSON）"
     }
   ],
   "text_output": "output.md",
   "artifacts": [
-    {
-      "file": "check-before-redo.json",
-      "sha256": "38aa8400449dd6aa4792d2b7dff0988cf0a11f173660927bec61d33d245231ee",
-      "bytes": 415
-    },
     {
       "file": "check.json",
       "sha256": "e26f932d2a2159e061973e8ee24eb50a08cd57d4702009da050092dc9baa6f8f",
@@ -72,8 +61,8 @@
     },
     {
       "file": "output.md",
-      "sha256": "9b656f5ede96a736879e12f40352349107b8d335787b06641ffddf4e2b5072e3",
-      "bytes": 2758
+      "sha256": "a7f83decd7b05a3c5b90800a3846a9073046140237fd783aa45d3d9ef64a2222",
+      "bytes": 2243
     },
     {
       "file": "plan.txt",
@@ -87,14 +76,14 @@
     },
     {
       "file": "timing.json",
-      "sha256": "e1c9e04bdd9cb3660807cb022b6af10c86339c599d32d664fbf7220433b4fd6c",
-      "bytes": 672
+      "sha256": "b3612e8f08ae99e40eceaf1f4158d5ae38fa7eb05eec8640293725301727572a",
+      "bytes": 673
     }
   ],
   "source_files": [
     {
       "file": "SKILL.md",
-      "sha256": "08b891c514f952742bc6d93f64210b3999c461392365a9da1f874867cf53d7f5"
+      "sha256": "03187c41146edd6cbc37222be9c803689a95a1baafec0966789b4806c1ff3f0e"
     },
     {
       "file": "references/cleanup.md",
@@ -353,5 +342,5 @@
       "sha256": "bff0f7e0de10b97ca6549c7596039c3cd707300aedfef5281f387926aa93189b"
     }
   ],
-  "source_sha256": "c0c2adc0d726a1a57e144c393176a3fdae3c28731549528c8aeb5bb44f3b7924"
+  "source_sha256": "3474a92c060a0cd228b2539c2d560d5da58ff786b1c88d697578445bdf4a8e6b"
 }
