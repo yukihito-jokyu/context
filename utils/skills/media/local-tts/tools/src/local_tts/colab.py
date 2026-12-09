@@ -448,14 +448,22 @@ def start(config):
     deadline = time.monotonic() + start_timeout(config)
     executable()
     state = allocate(config)
-    touch()  # The watcher must not stop a VM that is still being prepared.
-    state["tunnel_pid"] = open_tunnel(config)
-    state["watcher_pid"] = start_watcher(config, state)
-    state.setdefault("voices", {})
-    save(state)
-    prepare_vm(config)
-    launch_server(config)
-    wait_ready(config, deadline)
+    try:
+        touch()  # The watcher must not stop a VM that is still being prepared.
+        state["tunnel_pid"] = open_tunnel(config)
+        state["watcher_pid"] = start_watcher(config, state)
+        state.setdefault("voices", {})
+        save(state)
+        prepare_vm(config)
+        launch_server(config)
+        wait_ready(config, deadline)
+    except BaseException:
+        # A VM that cannot serve would bill units until the watcher's idle timeout.
+        try:
+            stop()
+        except ColabError:
+            pass
+        raise
     state["ready"] = True
     save(state)
     touch()

@@ -257,6 +257,14 @@ class ColabTests(unittest.TestCase):
                 self.assertNotIn("remote", timing)
                 self.assertIn('name="voice"\r\n\r\nnarr', self.qwen.bodies[-1])  # The same voice.
 
+    def test_a_vm_that_cannot_serve_is_released_when_falling_back(self):
+        (self.state / "ldd").write_text("libcublas.so.14 => not found")
+        result, report = self.speak()
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(report["fallback_reason"], "cuda_mismatch")
+        self.assertNotIn(colab.SESSION, json.loads((self.state / "sessions.json").read_text()))
+        self.assertFalse(colab.STATE.exists())
+
     def test_explicit_engine_does_not_fall_back(self):
         (self.bin / "colab").unlink()
         result, _ = self.speak("--engine", "s2")
