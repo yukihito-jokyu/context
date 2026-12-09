@@ -11,6 +11,7 @@ local-tts（制御側：Typerだけ。PyTorchを読み込まない）
   ├─ omnivoice → tools/engines/omnivoice/server.py  :3032  <home>/cache/engines/omnivoice/.venv
   ├─ voxcpm2   → tools/engines/voxcpm2/server.py    :3031  <home>/cache/engines/voxcpm2/.venv
   ├─ s2        → s2.cpp                             :3030  <home>/cache/s2-build
+  │              （remote = "colab"）→ SSHのトンネル → ColabのVMのs2.cpp :3030  <home>/cache/colab/s2
   └─ voicevox  → VOICEVOX ENGINE（自分で起動、または設定のstart） :50021
 ```
 
@@ -55,6 +56,34 @@ local-tts（制御側：Typerだけ。PyTorchを読み込まない）
 - **VoxCPM2はtorchの版で速さが変わる。** 同じMacでtorch 2.8.0は1ステップ約0.47秒、2.15.0は約0.29秒だった。そのためMacだけtorch 2.15.0に固定している。
 - VoxCPM2の`say`（生成しながら再生）: 最初の音は1.9秒で届くが、倍率が約2.2倍で実時間より遅い。途切れないよう、1文字あたり120ミリ秒（Macの既定。`[engines.voxcpm2] stream_start_buffer_ms_per_char`）を溜めてから流す。22文字の文で最初の音まで5.9秒、途切れは0秒だった。
 - 1文ずつ生成すると、VoxCPM2で「本日は」が崩れたことがある（torch 2.8.0のとき、1回）。
+
+## ColabのS2（2026-12-09、`yukihito-narration`の声）
+
+手元でコマンドを打ってからWAVができるまでの時間で、通信を含む。VMは起動済み。
+
+| GPU | 原稿 | 生成時間 | 音声の何倍の時間か |
+|---|---|---|---|
+| A100 | 約43秒（369文字） | 57.0秒 | 1.33倍 |
+| L4（既定） | 約43秒（369文字） | 68.5秒 | 1.57倍 |
+| T4 | 約43秒（369文字） | 123.1秒 | 2.77倍 |
+| L4（`speak`、実装後） | 41.5秒（338文字） | 65.4秒 | 1.58倍 |
+| 手元のM4（参考） | | | 約8倍 |
+
+- S2は1コマずつ順に作るので、GPUを大きくしても速くなりにくい。1コマあたりA100で約49 ms、L4で約60 ms、T4で約105 ms。L4はA100との差が小さく、unitsの消費が少ないので既定にした。H100はこのアカウントに割り当てがなく、G4は空きがなかった（503）。
+- `speak`と`redo`（再生しない）は、ColabのS2でも文ごとに1回だけ音にする（`stream_decode_stride_frames`を256にする）。16のままでは、同じL4・同じ原稿で87.5秒（2.05倍）かかった。16ではs2.cppが途中の音を何度も作り直し、1リクエストの約2割がその時間だった。`say`は生成しながら流すので、設定の値のまま。
+- 新しいL4を借りてから使えるまで（`colab new`約47秒、実行ファイル約230 MBの送信約19秒、モデルの取得約53秒、起動と最初の合成）、初回の`speak`は合わせて263秒で、合成（このときは87.5秒）を除く準備に約3分かかった。2回目からは同じVMを使い回す。
+- L4を借りている間、アカウント全体の消費は1時間に約2.8 units（CPUのセッション0.08を含む）。
+- 実行ファイルはs2.cpp `2c33261`をColabのCUDA 13.0で`CMAKE_CUDA_ARCHITECTURES="75;80;89;90;120"`としてビルドしたもの。1つでT4・L4・A100で動いた。Colabの`libcudart`・`libcublas`・`libcublasLt`の`.so.13`と`libnccl.so.2`に依存するので、ColabのCUDAが上がったら`engine build-colab`で作り直す。
+
+### Colab CLIの癖
+
+- SSHはVM1台につき1本まで。2本目はHTTP 429になる。そのためトンネルをControlMasterにし、scpやsshのコマンドはそのソケットを使う。張り直すときは`--force`で古い接続を切る。
+- ユーザー名は`root`。鍵は`colab ssh -i`で接続のたびに送るので、登録は要らない。
+- SSHのコマンドでサーバーを後ろで起動すると、`setsid nohup ... &`でも返ってこない。`colab exec`から`subprocess.Popen(start_new_session=True)`で起動する。
+- `colab upload`は200 MB程度のファイルで500エラーになる。scpなら送れる。
+- `colab new`は、同じ名前のセッションがあっても使い回さず、「Allocation refused (precondition failed)」で失敗する。先に`colab sessions`で確かめる。
+- トンネルが張られている間は、VMのs2.cppが止まっていても手元のポートは開いて見える。そのため使える状態かは、HTTPの応答と短い合成で確かめる。
+- `pkill -f <文字列>`は、その文字列を含む自分のシェルまで止めてしまう。`pkill -x`を使う。
 
 ## 版の固定
 

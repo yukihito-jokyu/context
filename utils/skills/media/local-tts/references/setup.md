@@ -6,14 +6,15 @@
 
 ## 0. どのエンジンを用意するか
 
-既定はQwen3-TTS。用途で選ぶ（[engines.md](engines.md)）。必要なものだけを用意すればよい。
+`local-tts.example.toml`の既定は、ColabのL4で動くS2（下の「ColabでS2を動かす」）で、使えないときは手元のQwen3-TTSに切り替える。設定がないときの既定はQwen3-TTS。用途で選ぶ（[engines.md](engines.md)）。必要なものだけを用意すればよい。
 
 | エンジン | 用意のしかた | 必要なもの | 容量 |
 |---|---|---|---|
 | Qwen3-TTS | 下の「PyTorchのエンジン」 | uv、FFmpeg。WindowsはNVIDIA GPU（VRAMの目安は未計測。ドライバーがCUDA 12.8以上に対応） | 実行環境約1.3 GB、モデル約4.2 GB |
 | OmniVoice | 下の「PyTorchのエンジン」 | uv、FFmpeg。WindowsはNVIDIA GPU（VRAM約4.5 GB以上、ドライバーがCUDA 12.8以上に対応） | 実行環境約1 GB、モデル約3 GB |
 | VoxCPM2 | 下の「PyTorchのエンジン」 | 同上（VRAM約8 GB以上） | 実行環境約1.5 GB、モデル約5 GB |
-| S2 | 手順1〜5（ビルド） | Git、CMake、WindowsはVisual StudioとCUDA Toolkit 12.4以上、MacはXcode CLT。**ライセンスへの同意** | 約4 GB |
+| S2（Colab） | 下の「ColabでS2を動かす」 | `colab`コマンド、Googleのログイン、Colabのcompute units。**ライセンスへの同意**（手順3） | 手元は実行ファイル約230 MB |
+| S2（手元） | 手順1〜5（ビルド） | Git、CMake、WindowsはVisual StudioとCUDA Toolkit 12.4以上、MacはXcode CLT。**ライセンスへの同意** | 約4 GB |
 
 ### PyTorchのエンジン（Qwen3-TTS・OmniVoice・VoxCPM2）
 
@@ -29,7 +30,41 @@
 4. 手順5と同じく音を確かめる（`say --engine omnivoice ...`）。設定の見本がなければ手順4の終わりのとおり置く。
 
 ライセンスはいずれもApache-2.0で、S2のような同意は要らない。ただし、なりすまし・詐欺・偽情報への使用は禁じられている。
-以下の手順1〜5はS2（s2.cpp）を用意するときのもの。
+### ColabでS2を動かす
+
+ColabのGPU（既定L4）を借りてS2を動かす。手元のs2.cppのビルドは要らない（声のプロファイル`.s2voice`を作る`voice add`・`voice build --engine s2`には、手元のS2が要る）。
+
+1. ライセンス（手順3）に同意をもらう。Colabでも同じFish Audio Research Licenseで、非商用に限る。
+2. Googleの公式のColab CLI（`google-colab-cli`、コマンドは`colab`、Apache-2.0）を入れ、ログインする。Mac・Linuxだけに対応し、Windowsは未対応。ログインはブラウザが開くので、ユーザーにやってもらう。
+
+   ```console
+   uv tool install google-colab-cli
+   colab sessions
+   colab usage
+   ```
+
+   `colab usage`で残高（compute units）を確かめる。L4は借りている間、1時間に約2.7 units使う（2026-12の実測）。
+3. 設定に次を書く（`local-tts.example.toml`の既定）。
+
+   ```toml
+   engine = "s2"
+   fallback = "qwen3-tts"
+   voice = "yukihito-narration"
+
+   [engines.s2]
+   remote = "colab"
+   gpu = "L4"
+   idle_minutes = 15
+   ```
+
+4. Colab用の実行ファイル（`<home>/cache/colab/s2`と`build-info.json`）がなければ、`local-tts engine build-colab`で作る（約30分、承認を得てから）。
+5. `fallback`のQwen3-TTSも「PyTorchのエンジン」の手順で入れておく。
+6. `server start`のあと、`say --engine s2 こんにちは。`で音を確かめ、`server status`でVMを確かめて、`server stop`で返す。
+
+- SSHの鍵は`<home>/cache/colab/id_ed25519`に自動で作る。`colab ssh`が接続のたびに公開鍵を送るので、登録は要らない。
+- Colabの利用規約で、手元から常用のサーバーとして使ってよいかは確かめていない。
+
+以下の手順1〜5はS2（s2.cpp）を手元で用意するときのもの。
 
 ## 1. いまの状態を調べる
 

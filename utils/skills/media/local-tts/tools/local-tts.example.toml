@@ -1,13 +1,19 @@
 # Copy to %LOCALAPPDATA%\local-tts\config.toml on Windows or
 # ~/.local/share/local-tts/config.toml on macOS (or pass --config) and adjust.
-# Engine for say/speak/api unless --engine says otherwise: qwen3-tts (default), voxcpm2, omnivoice, s2, voicevox.
-engine = "qwen3-tts"
+# Engine for say/speak/api unless --engine says otherwise: s2, qwen3-tts, voxcpm2, omnivoice, voicevox.
+# s2 here runs on a Colab L4 ([engines.s2] remote). S2 is under the Fish Audio Research License:
+# non-commercial use only; a monetized video needs a commercial agreement with Fish Audio.
+engine = "s2"
+# Engine to use when S2 on Colab cannot start (no colab command, login expired, no L4, no compute
+# units, no answer in time, or s2.cpp does not match Colab's CUDA). It is chosen before any audio is
+# made; a WAV never mixes engines. Remove it to fail instead.
+fallback = "qwen3-tts"
 # Address of the S2 (s2.cpp) server and its request timeout; the other engines use [engines.<name>].
 url = "http://127.0.0.1:3030"
 timeout = 120
 # Default voice: a name from voices/ (local-tts voice list), or a .s2voice path.
 # Without it the model's own voice is used, which can vary between sentences.
-# voice = "myvoice"
+voice = "yukihito-narration"
 # Loudness (LUFS) of the WAV that speak/say save; -14 is YouTube's recommendation, 0 leaves it as generated.
 # loudness = -14
 
@@ -39,7 +45,14 @@ language = "Japanese"
 # start = ["docker", "run", "--rm", "-d", "--name", "voicevox", "-p", "127.0.0.1:50021:50021", "voicevox/voicevox_engine:cpu-latest"]
 # stop = ["docker", "stop", "voicevox"]
 
-# S2 (s2.cpp) server settings.
+[engines.s2]
+# Run s2.cpp on a Google Colab VM (colab command, references/setup.md); leave it out for a local s2.cpp.
+remote = "colab"
+gpu = "L4"                 # T4, L4, A100, ...; L4 measured 1.57x the audio length, A100 1.33x
+idle_minutes = 15          # stop the VM this long after the last request (it costs units while up)
+# start_timeout = 300      # seconds to get the VM ready before falling back
+
+# S2 (s2.cpp) server settings; on Colab only gpu_device, gpu_layers, codec_gpu and threads apply.
 [server]
 # say/speak/api start the TTS server in the background when it is not running.
 auto_start = true
