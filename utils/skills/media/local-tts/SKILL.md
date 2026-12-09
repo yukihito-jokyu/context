@@ -42,7 +42,8 @@ uv run --project "<local-tts>/tools" local-tts <command> ...
 設定の`[engines.s2] remote = "colab"`で、`say`・`speak`・`api`がColabのGPU（既定はL4）を借りてS2を動かす。
 
 - 初回は、GPUを借りる、実行ファイルとモデルを送る、起動するまでで約3分かかる（実測）。2回目からは同じVMを使い回す。
-- 最後のリクエストから`idle_minutes`（既定15分）たつと、VMは自動で止まる。VMを借りている間は、音声を作っていなくてもcompute unitsが減る。
+- **頼まれた作業（`speak`のあとの`check`・`redo`まで）が終わったら、すぐ`server stop`でVMを返す。** ユーザーが続けて使うと言ったときだけ残す。VMを借りている間は、音声を作っていなくてもcompute unitsが減る（L4で1時間に約2.7）。開き直しは約3分（約0.14 units）なので、3分を超えて使わないなら返す方が安い。
+- 最後のリクエストから`idle_minutes`（既定15分）たつと、VMは自動で止まる。これは止め忘れたときの保険で、返す代わりにしない。
 - `server status`でVMのGPU、借りてからの時間、1時間あたりのunitsと残高を見る。`server stop`でVMを返す。
 - 実行ファイル（`<home>/cache/colab/s2`）がない、またはColabのCUDAと合わないと言われたら、`engine build-colab`で作り直す（約30分）。ユーザーの承認を得てから実行する。
 - `colab`の導入とログインは[セットアップ手順](references/setup.md#colabでs2を動かす)にある。
@@ -185,7 +186,7 @@ uv run --project "<local-tts>/tools" local-tts voice list
 
 ## 気をつけること
 
-- ColabのVMは借りている間ずっとcompute unitsを使う。続けて使わないなら`server stop`で返す（止め忘れても`idle_minutes`で止まる）。
+- ColabのVMは借りている間ずっとcompute unitsを使う。頼まれた作業が終わったら、`idle_minutes`を待たずに`server stop`で返す。ユーザーが続けて使うと言ったときだけ残す。
 - 使い終わったらエンジンのサーバーを止める（`server stop`）。動いている間はメモリを使う（Qwen3-TTS約6.6 GB、OmniVoice約4 GB、VoxCPM2約14 GB、S2約4 GB。Macはユニファイドメモリ）。ユーザーが続けて使う場合は残してよい。
 - WindowsのCUDAでは、空きVRAMが足りないエンジンは起動を止める。他のエンジンを`server stop`で止めてから使う。
 - S2（s2.cppとS2 Proのモデル）は**Fish Audio Research License**で、研究・非商用の利用は無償、**商用利用にはFish Audioとの別途の契約が必要**。業務や収益化に使うと分かったら伝える。Qwen3-TTS・OmniVoice・VoxCPM2はApache-2.0だが、なりすまし・詐欺・偽情報への使用は禁じられている。
