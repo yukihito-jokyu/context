@@ -58,9 +58,9 @@ local-ttsを使って、次の文章をWAVにしてください。出力先は o
 
 ## 成果物の例
 
-2文の日本語をSSMLにして区切りを確認し、Qwen3-TTSと既定の声で5.84秒のWAVを生成しました。checkで2区間の読みをカタカナで聞き取り、原稿と照らして誤読がないと判断したため、redoは行っていません。保存したWAVの大きさは-14.0 LUFSでした。公開サイトにはWAVを掲載せず、原稿・区切り・区間ごとの時間・聞き取った読みを掲載しています。声の名前は伏せ字にしています。
+2文の日本語をSSMLにして区切りを確認し、Qwen3-TTS（手元、Colabは不使用）と既定の声で再生せずにWAVを生成しました。checkで1文目の「お集まり」が「オダマリ」と聞き取られたため誤読と判断し、1文目だけをredoで作り直して、再checkで正しく読めていることを確かめました。最終のWAVは4.88秒、-14.1 LUFSです。公開サイトにはWAVを掲載せず、原稿・区切り・区間ごとの時間・聞き取った読みを掲載しています。声の名前は伏せ字にしています。
 
-**到達点：WAVの生成、checkによる読みの確認、server stopの実行まで。音声の試聴は未実施。**
+**到達点：WAVの生成、checkによる読みの確認、誤読1区間のredoと再check、server stopの実行まで。音声の試聴は未実施。**
 
 ### 実行した依頼
 
@@ -82,13 +82,13 @@ local-ttsを使って、次の2文をWAVにしてください。音は再生し�
 |---|---|
 | ファイル | `sample.wav`（区間ごとの時間は `sample.json`） |
 | 形式 | WAV（PCM 16bit、24000 Hz、モノラル） |
-| 長さ | 5.84秒（2文） |
+| 長さ | 4.88秒（2文。1文目 2.96秒、2文目 1.92秒） |
 | 声 | `<既定の声>`（設定の既定の声。`--voice` は指定していません） |
-| エンジン | Qwen3-TTS |
-| 生成時間 | 24.0秒（1文目 19.2秒、2文目 4.8秒。RTF 4.11） |
-| 音量 | -14.0 LUFS（統合）、トゥルーピーク -1.9 dBFS |
+| エンジン | Qwen3-TTS（手元。`--engine qwen3-tts` を指定したので Colab は使っていません） |
+| 生成時間 | 最初の `speak` は9.7秒（RTF 2.29）。1文目の `redo` は6.7秒 |
+| 音量 | -14.1 LUFS（統合）、トゥルーピーク -1.8 dBFS |
 
-生成時間は目安（音声の約1.7倍）より長くなりました。1文目だけで19.2秒かかっており、最初の生成の準備の時間が含まれていると考えられます。2文目はRTF 1.88でした。
+合成に使った原稿は `sample.ssml`、区切りの確認結果は `plan.txt`（発話2つ、警告0件）です。
 
 ````
 
@@ -98,21 +98,24 @@ local-ttsを使って、次の2文をWAVにしてください。音は再生し�
 - [合成に使ったSSML](pathname:///skills/local-tts/sample.ssml#download)
 - [planの出力](pathname:///skills/local-tts/plan.txt#download)
 - [区間ごとの時間（JSON）](pathname:///skills/local-tts/timing.json#download)
-- [checkの出力（JSON）](pathname:///skills/local-tts/check.json#download)
+- [redo前のcheckの出力（JSON）](pathname:///skills/local-tts/check-before-redo.json#download)
+- [redo後のcheckの出力（JSON）](pathname:///skills/local-tts/check.json#download)
 - [実行入力の原本](pathname:///skills/local-tts/input.md#download)
 - [実行・検証記録（JSON）](pathname:///skills/local-tts/execution.json#download)
 
 ### 確認した結果
 
 - doctorとengine listで、既定のエンジンqwen3-ttsがreadyであることを確認。何もダウンロードしていない
-- server statusで、Qwen3-TTSのサーバーが実行前から別に起動されている（started elsewhere）ことを確認。ログの最後の生成が約40時間前に終わっており、ポートにほかの接続がないことを確かめてから合成
+- --engine qwen3-ttsを指定したため、ColabのVMは確保していない（compute unitsは不使用）
+- server statusで、Qwen3-TTSのサーバーが実行前から別に起動されている（started elsewhere）ことを確認
 - planは発話2つ、警告0件
-- speakは再生せずに終了コード0で5.84秒の音声を生成（生成24.0秒、RTF 4.11。1文目に最初の生成の準備を含み19.2秒、2文目はRTF 1.88）
-- ffprobeでWAVがpcm_s16le・24,000 Hz・モノラル・5.84秒であることを確認
-- FFmpegのebur128で、保存したWAVの大きさが-14.0 LUFS、トゥルーピークが-1.9 dBFSであることを確認
-- checkは終了コード0で2区間を約12秒で聞き取り。区間1はホンジツワオアツマリイタダキアリガトーゴザイマス、区間2はハッピョーノジカンワジューゴフンデス
-- 実行者が原稿と照らし、2区間とも読みは正しい（本日＝ホンジツ、十五分＝ジューゴフン）と判断。助詞のワと長音は書き方だけの違い（認識の誤り）として扱い、redoは不要
-- server stopは「No server started by this tool is running」。実行前から別に起動されていたサーバーは止めていない
+- speakは再生せずに終了コード0で4.24秒の音声を生成（生成9.7秒、RTF 2.29）
+- checkの1回目: 区間1はホンジツワオダマリイタダキアリガトーゴザイマス（「お集まり」が「オダマリ」で誤読）、区間2はハッピョーノジカンワジューゴフンデス（正しい）
+- redo --segments 1で1文目だけを作り直し（6.7秒）。区間1の再checkはホンジツワオアツマリイタダキアリガトーゴザイマスで正しい
+- 最後に全区間をcheckし、2区間とも正しいと判断（助詞のワと長音は書き方の違いとして扱う）
+- ffprobeで最終のWAVがpcm_s16le・24,000 Hz・モノラル、timingで4.88秒（2.96秒＋1.92秒）であることを確認
+- FFmpegのebur128で、最終のWAVが-14.1 LUFS、トゥルーピークが-1.8 dBFSであることを確認
+- server stop --engine qwen3-ttsは「No server started by this tool is running」。実行前から別に起動されていたサーバーは止めていない
 - 実行者は音声を聞けないため、アクセントとイントネーションは未確認。WAVは公開物に含めていない
 
 ## 確認するポイント

@@ -25,15 +25,27 @@ uv run --project "<local-tts>/tools" local-tts <command> ...
 
 | エンジン | このMac（M4）での速さ | メモリ | 向いている用途 | ライセンス |
 |---|---|---|---|---|
-| `qwen3-tts`（既定） | 音声の約1.7倍の時間 | 約6.6 GB | このMacでいちばん速い。録音から声をクローンできるBase 1.7Bを使う | Apache-2.0 |
+| `s2`（既定、Colabの L4） | 約1.57倍（通信込み、手元のM4では約8倍） | 手元は使わない | 既定。Colabの GPU で動かす。以前の音声と声をそろえたいときも | 研究・非商用（商用は別契約） |
+| `qwen3-tts` | 音声の約1.7倍の時間 | 約6.6 GB | Colabが使えないときの代わり。手元でいちばん速い。録音から声をクローンできるBase 1.7Bを使う | Apache-2.0 |
 | `voxcpm2` | 約1.9〜2.4倍 | 約14 GB（CUDAは約8 GB） | 生成しながら届き、最初の音が早い（約1分の原稿で4.6秒） | Apache-2.0 |
 | `omnivoice` | 約1.9〜2.0倍 | 約4 GB | メモリが少ない環境。1回の生成が長いほど速い（最初の音は遅い） | Apache-2.0 |
-| `s2` | 約8倍 | 約4 GB | 以前の音声と声をそろえたいとき | 研究・非商用（商用は別契約） |
 | `voicevox` | — | — | VOICEVOX ENGINEにつなぐ。起動は自分で行うか、設定の`start`（Dockerなど）で自動にする | キャラクターごと |
 
-- 指定しなければ設定の`engine`（なければQwen3-TTS）。コマンドごとに`--engine <名前>`で変える。
+- 指定しなければ設定の`engine`。`local-tts.example.toml`の既定は「ColabのL4で動くS2、声は`yukihito-narration`」。設定がなければQwen3-TTS。コマンドごとに`--engine <名前>`で変える。
+- **S2はFish Audio Research Licenseで、非商用に限る。** 収益化する動画など商用に使うなら、Fish Audioとの契約が要る。その場合は`engine = "qwen3-tts"`にする。
+- Colabが使えないとき（`colab`がない、ログイン切れ、L4が取れない、units不足、時間内に起動しない、実行ファイルがColabのCUDAと合わない）は、合成を始める前に設定の`fallback`（Qwen3-TTS、同じ声）に切り替え、理由を1行出す。`--engine`を付けたときは切り替えずに失敗する。
 - 状態は`engine list`で確かめる。PyTorchのエンジンは`engine install <名前>`で導入する（実行環境約1〜1.5 GBとモデル約3〜5 GBをダウンロードするので、承認を得てから）。
 - 詳しい計測値と仕組みは[エンジンの詳細](references/engines.md)にある。
+
+### ColabでS2を動かす
+
+設定の`[engines.s2] remote = "colab"`で、`say`・`speak`・`api`がColabのGPU（既定はL4）を借りてS2を動かす。
+
+- 初回は、GPUを借りる、実行ファイルとモデルを送る、起動するまでで約3分かかる（実測）。2回目からは同じVMを使い回す。
+- 最後のリクエストから`idle_minutes`（既定15分）たつと、VMは自動で止まる。VMを借りている間は、音声を作っていなくてもcompute unitsが減る。
+- `server status`でVMのGPU、借りてからの時間、1時間あたりのunitsと残高を見る。`server stop`でVMを返す。
+- 実行ファイル（`<home>/cache/colab/s2`）がない、またはColabのCUDAと合わないと言われたら、`engine build-colab`で作り直す（約30分）。ユーザーの承認を得てから実行する。
+- `colab`の導入とログインは[セットアップ手順](references/setup.md#colabでs2を動かす)にある。
 
 ## 2. 動く状態か確かめる
 
@@ -93,7 +105,7 @@ uv run --project "<local-tts>/tools" local-tts speak "原稿.ssml" --output "出
 - 生成は実時間より遅い。このMac（M4）でQwen3-TTSは音声の約1.7倍、OmniVoice・VoxCPM2は約1.9倍、S2は約7〜11倍、RTX 3080のS2は約1.4倍（各実測）。初回はモデルの読み込みに20〜30秒かかる。1分を超えそうな音声は、**目安の時間を伝えてからバックグラウンドで実行する**。
 - OmniVoiceは、`break`や`mark`で区切られていない文を200文字までまとめて1回で生成する（1回ごとの固定の時間が大きいため）。その場合、時間のJSONの区間もまとめた単位になる。
 - Qwen3-TTSは登録した声がないと話せない。`--voice`か設定の`voice`を必ず指定する。
-- 1本の音声の中でエンジンを混ぜない。続きを作り直すときは、前と同じ`--engine`を付ける。
+- 1本の音声の中でエンジンを混ぜない。出力のJSONと時間のJSONの`engine`（Colabなら`remote`と`gpu`、切り替えたときは`fallback_reason`も）に、どちらで作ったかが残る。`redo`は`--engine`がなければ時間のJSONのエンジンを使う。
 
 ### 読み間違いを減らす表記
 
@@ -166,13 +178,14 @@ uv run --project "<local-tts>/tools" local-tts voice list
 
 ## 7. 渡すときの報告
 
-ファイルの場所、合計の長さ、使った声と**エンジン**、**聞いて確かめた範囲とまだ聞いていない範囲**を伝える。
+ファイルの場所、合計の長さ、使った声と**エンジン**（Colabか手元か、切り替えたならその理由）、**聞いて確かめた範囲とまだ聞いていない範囲**を伝える。
 音声を聞く手段がないときは、ユーザーに試聴してもらう箇所（数字、英字、固有名詞、長い文）を具体的に挙げる。長さや音量の確認を、聞いて確かめたことの代わりにしない。
 
 `check`で確かめた区間と結果（誤読と直したもの、揺れとして残したもの）も伝える。読み間違いが残っていれば、原稿の表記を直して作り直す。
 
 ## 気をつけること
 
+- ColabのVMは借りている間ずっとcompute unitsを使う。続けて使わないなら`server stop`で返す（止め忘れても`idle_minutes`で止まる）。
 - 使い終わったらエンジンのサーバーを止める（`server stop`）。動いている間はメモリを使う（Qwen3-TTS約6.6 GB、OmniVoice約4 GB、VoxCPM2約14 GB、S2約4 GB。Macはユニファイドメモリ）。ユーザーが続けて使う場合は残してよい。
 - WindowsのCUDAでは、空きVRAMが足りないエンジンは起動を止める。他のエンジンを`server stop`で止めてから使う。
 - S2（s2.cppとS2 Proのモデル）は**Fish Audio Research License**で、研究・非商用の利用は無償、**商用利用にはFish Audioとの別途の契約が必要**。業務や収益化に使うと分かったら伝える。Qwen3-TTS・OmniVoice・VoxCPM2はApache-2.0だが、なりすまし・詐欺・偽情報への使用は禁じられている。

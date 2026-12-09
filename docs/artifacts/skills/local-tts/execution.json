@@ -2,27 +2,29 @@
   "schema_version": 1,
   "skill": "local-tts",
   "skill_source": "utils/skills/media/local-tts/SKILL.md",
-  "skill_sha256": "56c929230bdf11f1469893be47b7de6c07e46f8c7283b504fa959e68bbab8b9a",
-  "recorded_at": "2026-11-28T08:00:33.093Z",
+  "skill_sha256": "08b891c514f952742bc6d93f64210b3999c461392365a9da1f874867cf53d7f5",
+  "recorded_at": "2026-12-09T11:30:41.096Z",
   "executor": "Claude Code（サブエージェント）",
   "runner": {
     "kind": "subagent",
-    "agent_id": "aaae63118b60a6df7",
-    "task": "local-ttsのSKILL.mdに従い、2文のSSMLをplanで確認してQwen3-TTS（--engine qwen3-tts）と既定の声でspeakしてWAVにし、checkで読みを聞き取って原稿と照らし、誤読があればredoで直し、エンジンのサーバーの停止を試みるまでを実行する"
+    "agent_id": "aa88a68e33ba6f193",
+    "task": "更新後のlocal-ttsのSKILL.mdに従い、2文のSSMLをplanで確認してQwen3-TTS（--engine qwen3-tts、Colabは使わない）と既定の声でspeakしてWAVにし、checkで読みを聞き取って原稿と照らし、誤読があればredoで直し、server stop --engine qwen3-ttsを実行するまで"
   },
   "input": "input.md",
-  "summary": "2文の日本語をSSMLにして区切りを確認し、Qwen3-TTSと既定の声で5.84秒のWAVを生成しました。checkで2区間の読みをカタカナで聞き取り、原稿と照らして誤読がないと判断したため、redoは行っていません。保存したWAVの大きさは-14.0 LUFSでした。公開サイトにはWAVを掲載せず、原稿・区切り・区間ごとの時間・聞き取った読みを掲載しています。声の名前は伏せ字にしています。",
-  "stage": "WAVの生成、checkによる読みの確認、server stopの実行まで。音声の試聴は未実施",
+  "summary": "2文の日本語をSSMLにして区切りを確認し、Qwen3-TTS（手元、Colabは不使用）と既定の声で再生せずにWAVを生成しました。checkで1文目の「お集まり」が「オダマリ」と聞き取られたため誤読と判断し、1文目だけをredoで作り直して、再checkで正しく読めていることを確かめました。最終のWAVは4.88秒、-14.1 LUFSです。公開サイトにはWAVを掲載せず、原稿・区切り・区間ごとの時間・聞き取った読みを掲載しています。声の名前は伏せ字にしています。",
+  "stage": "WAVの生成、checkによる読みの確認、誤読1区間のredoと再check、server stopの実行まで。音声の試聴は未実施",
   "checks": [
     "doctorとengine listで、既定のエンジンqwen3-ttsがreadyであることを確認。何もダウンロードしていない",
-    "server statusで、Qwen3-TTSのサーバーが実行前から別に起動されている（started elsewhere）ことを確認。ログの最後の生成が約40時間前に終わっており、ポートにほかの接続がないことを確かめてから合成",
+    "--engine qwen3-ttsを指定したため、ColabのVMは確保していない（compute unitsは不使用）",
+    "server statusで、Qwen3-TTSのサーバーが実行前から別に起動されている（started elsewhere）ことを確認",
     "planは発話2つ、警告0件",
-    "speakは再生せずに終了コード0で5.84秒の音声を生成（生成24.0秒、RTF 4.11。1文目に最初の生成の準備を含み19.2秒、2文目はRTF 1.88）",
-    "ffprobeでWAVがpcm_s16le・24,000 Hz・モノラル・5.84秒であることを確認",
-    "FFmpegのebur128で、保存したWAVの大きさが-14.0 LUFS、トゥルーピークが-1.9 dBFSであることを確認",
-    "checkは終了コード0で2区間を約12秒で聞き取り。区間1はホンジツワオアツマリイタダキアリガトーゴザイマス、区間2はハッピョーノジカンワジューゴフンデス",
-    "実行者が原稿と照らし、2区間とも読みは正しい（本日＝ホンジツ、十五分＝ジューゴフン）と判断。助詞のワと長音は書き方だけの違い（認識の誤り）として扱い、redoは不要",
-    "server stopは「No server started by this tool is running」。実行前から別に起動されていたサーバーは止めていない",
+    "speakは再生せずに終了コード0で4.24秒の音声を生成（生成9.7秒、RTF 2.29）",
+    "checkの1回目: 区間1はホンジツワオダマリイタダキアリガトーゴザイマス（「お集まり」が「オダマリ」で誤読）、区間2はハッピョーノジカンワジューゴフンデス（正しい）",
+    "redo --segments 1で1文目だけを作り直し（6.7秒）。区間1の再checkはホンジツワオアツマリイタダキアリガトーゴザイマスで正しい",
+    "最後に全区間をcheckし、2区間とも正しいと判断（助詞のワと長音は書き方の違いとして扱う）",
+    "ffprobeで最終のWAVがpcm_s16le・24,000 Hz・モノラル、timingで4.88秒（2.96秒＋1.92秒）であることを確認",
+    "FFmpegのebur128で、最終のWAVが-14.1 LUFS、トゥルーピークが-1.8 dBFSであることを確認",
+    "server stop --engine qwen3-ttsは「No server started by this tool is running」。実行前から別に起動されていたサーバーは止めていない",
     "実行者は音声を聞けないため、アクセントとイントネーションは未確認。WAVは公開物に含めていない"
   ],
   "downloads": [
@@ -43,12 +45,21 @@
       "label": "区間ごとの時間（JSON）"
     },
     {
+      "file": "check-before-redo.json",
+      "label": "redo前のcheckの出力（JSON）"
+    },
+    {
       "file": "check.json",
-      "label": "checkの出力（JSON）"
+      "label": "redo後のcheckの出力（JSON）"
     }
   ],
   "text_output": "output.md",
   "artifacts": [
+    {
+      "file": "check-before-redo.json",
+      "sha256": "38aa8400449dd6aa4792d2b7dff0988cf0a11f173660927bec61d33d245231ee",
+      "bytes": 415
+    },
     {
       "file": "check.json",
       "sha256": "e26f932d2a2159e061973e8ee24eb50a08cd57d4702009da050092dc9baa6f8f",
@@ -61,8 +72,8 @@
     },
     {
       "file": "output.md",
-      "sha256": "0f5edad37ad8cbe24dcd40c0c94637f3b2d009b3e8879a48dd2eabd0d6f55e6b",
-      "bytes": 2825
+      "sha256": "9b656f5ede96a736879e12f40352349107b8d335787b06641ffddf4e2b5072e3",
+      "bytes": 2758
     },
     {
       "file": "plan.txt",
@@ -76,14 +87,14 @@
     },
     {
       "file": "timing.json",
-      "sha256": "af0c2aa3526be84fa7cd9a690c4d1f1805a50849438ad04f35ede1bdac6036b9",
-      "bytes": 647
+      "sha256": "e1c9e04bdd9cb3660807cb022b6af10c86339c599d32d664fbf7220433b4fd6c",
+      "bytes": 672
     }
   ],
   "source_files": [
     {
       "file": "SKILL.md",
-      "sha256": "56c929230bdf11f1469893be47b7de6c07e46f8c7283b504fa959e68bbab8b9a"
+      "sha256": "08b891c514f952742bc6d93f64210b3999c461392365a9da1f874867cf53d7f5"
     },
     {
       "file": "references/cleanup.md",
@@ -91,7 +102,7 @@
     },
     {
       "file": "references/commands.md",
-      "sha256": "dd204a407cf4aa677822f7b5cecf35be8c48a41da75f1cb04b43f1b365a9cd82"
+      "sha256": "0b39ed649417bdb04f41d9dab73f8b59e78ffb31dba1a7c0a7d5b6cabfc2cf93"
     },
     {
       "file": "references/cuda-wsl.md",
@@ -103,11 +114,11 @@
     },
     {
       "file": "references/engines.md",
-      "sha256": "f784a60e651496ca4756d26a71b2c55cb7b14bd1d85c4e2fda89269b52e367a1"
+      "sha256": "bf15f90f35a9fa2953adf7641e4eec2a01706b2838bf744885d5c977225d2b2b"
     },
     {
       "file": "references/setup.md",
-      "sha256": "669c907502654fc988a1a5dfc22d7d11c4c6149f8ab810f58fe2702e6de492b3"
+      "sha256": "6563db5323848208c8027c3aa02c424763ef4c5e0cc7ea69fa2b448ca79a8bea"
     },
     {
       "file": "references/upstream.md",
@@ -199,7 +210,7 @@
     },
     {
       "file": "tools/local-tts.example.toml",
-      "sha256": "0e3d0bc16554f94c8c3752ff710f3bdac1f00cdb02f4ef9d23241adbb8a1fb21"
+      "sha256": "4bfb8b78bb8acda2396f60cde4a86bfce9d3f0f8ecd08ce4b2f81dd662e699a7"
     },
     {
       "file": "tools/pyproject.toml",
@@ -243,7 +254,7 @@
     },
     {
       "file": "tools/src/local_tts/audio.py",
-      "sha256": "12dff68d621a3603f96d99021e0f485a063f94f36c67b74c46f6698a8216f27f"
+      "sha256": "1dca3237fec11bf0652ace064f5d7cc649de58ba8568d0bae85f7627cfc17b47"
     },
     {
       "file": "tools/src/local_tts/checker.py",
@@ -251,11 +262,15 @@
     },
     {
       "file": "tools/src/local_tts/cli.py",
-      "sha256": "59502c725aa198a3dbfb6f07e5f3433af2d1890aac0995084ba3653dd6f02118"
+      "sha256": "7056db78d35ccf2813bb97586db0718aab28f67f49ff868d0c3b284dfa5fe3be"
+    },
+    {
+      "file": "tools/src/local_tts/colab.py",
+      "sha256": "4643e3967bcfbcbda10e54b81396a3be971693acaf1c4be1e6779000cfe7253d"
     },
     {
       "file": "tools/src/local_tts/engines.py",
-      "sha256": "467ee1f6666d3fd69721c844d894ab66e5a1ce98869bc0ff096e944cab5cb845"
+      "sha256": "bd8caf9bfb9c9a3b263ad941844b052fc8ca216e230307e96d9508fdc5e4521c"
     },
     {
       "file": "tools/src/local_tts/fillers.py",
@@ -283,7 +298,7 @@
     },
     {
       "file": "tools/src/local_tts/server.py",
-      "sha256": "a3163cb5a165cb89b869a69dd43566cd4c16d469e116179e3d4285c5236e74c0"
+      "sha256": "420e3f663be299bf02103c247d139ae147eddc6f395f7372e5c95a8c72f19f7d"
     },
     {
       "file": "tools/src/local_tts/ssml.py",
@@ -304,6 +319,10 @@
     {
       "file": "tools/tests/test_cli.py",
       "sha256": "48c117ab3558e4c5f7f862db13003fbe173fd3b6860e4e7d23ae2e098089445b"
+    },
+    {
+      "file": "tools/tests/test_colab.py",
+      "sha256": "dc1c5d76f3bd6df73a0fe5f0cd570a14ff023981bb9fd6b582ed7c679a88f4de"
     },
     {
       "file": "tools/tests/test_engines.py",
@@ -334,5 +353,5 @@
       "sha256": "bff0f7e0de10b97ca6549c7596039c3cd707300aedfef5281f387926aa93189b"
     }
   ],
-  "source_sha256": "f933a77c45138bae88b29611074f1da7dc05d305df6ebbeb2830fd0f6b40b98d"
+  "source_sha256": "c0c2adc0d726a1a57e144c393176a3fdae3c28731549528c8aeb5bb44f3b7924"
 }

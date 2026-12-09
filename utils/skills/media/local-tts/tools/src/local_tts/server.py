@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 from .audio import AudioError, Backend
-from . import engines, runtime
+from . import colab, engines, runtime
 from .voices import RUNTIME, engine
 
 PID_FILE = RUNTIME / "s2-server.pid"
@@ -119,6 +119,11 @@ def start(config, wait=None):
     if kind == "python":
         settings = engines.settings(config, name)
         return start_python(config, name, *files(0, 0, name), float(wait or settings.get("wait", 600)))
+    if colab.enabled(config):
+        if colab.ready(config):
+            return False
+        colab.start(config)
+        return True
     started = False
     for index, one in enumerate(instances(config)):
         started = start_one(one, *files(index, endpoint(one)[1]), wait or 120.) or started
@@ -294,6 +299,8 @@ def stop(name=None, config=None):
     stopped = False
     if config is not None and name in (None, "voicevox"):
         stopped = stop_voicevox(config)
+    if name in (None, "s2"):
+        stopped = colab.stop() or stopped
     for engine_name, pid_file in pid_files():
         if name and engine_name != name:
             continue
@@ -340,6 +347,10 @@ def status(config, name=None):
     result = []
     for engine_name in names:
         bound = engines.select(config, engine_name)
+        if engine_name == "s2" and colab.enabled(bound):
+            result.append({"engine": "s2", "url": Backend(bound).url, "listening": colab.ready(bound),
+                           "pid": None, "log": None, "colab": colab.status()})
+            continue
         for index, one in enumerate(instances(bound)):
             pid_file, log_file = files(index, endpoint(one)[1], engine_name)
             voicevox = engine_name == "voicevox"
@@ -364,6 +375,8 @@ def ensure(config):
         return start_voicevox(config) if auto and not voicevox_ready(config) else False
     auto = (engines.settings(config, name).get("auto_start", True) if kind == "python"
             else config.get("server", {}).get("auto_start", True))
+    if kind == "s2cpp" and colab.enabled(config):
+        return start(config) if auto else False
     if auto and not all(reachable(one) for one in instances(config)):
         return start(config)
     return False

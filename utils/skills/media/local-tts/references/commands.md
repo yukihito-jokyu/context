@@ -38,6 +38,22 @@ uv run --project "<local-tts>/tools" local-tts server stop --engine voxcpm2
 - `[server] parallel`はS2のサーバーを複数立てる設定だが、`say`・`speak`・`api`は1台目のサーバーしか使わない。2以上だと使わないサーバーの分だけメモリを消費するので、1のままにする。
 - 起動時の出力は`<home>/cache/<エンジン>-server.log`（S2は`s2-server.log`）に残る。起動に失敗したときは、このログの末尾も表示する。
 
+### ColabのS2（`[engines.s2] remote = "colab"`）
+
+- `start`（と自動の起動）は、`colab new --gpu <gpu> -s local-tts-s2`でVMを借り、SSHのトンネルを1本だけ張って手元の`url`（既定`127.0.0.1:3030`）をVMのs2.cppへつなぐ。実行ファイル（`<home>/cache/colab/s2`）をscpで送り、`ldd`でColabのCUDAと合うかを確かめ、モデルはVMの上でHugging Faceから取る。短い合成が通るまで待ってから戻る。新しいVMで約3分。
+- 声は、使う`.s2voice`だけを初回に送る。APIで別の声が来たときも、そのときに送る。
+- 状態は`<home>/cache/colab/session.json`だけが持つ。VMがColab側で消えていれば、次の`start`で借り直す。
+- 手元に見張りのプロセスが1つ残り、最後のリクエストから`idle_minutes`たつとトンネルを閉じてVMを止める。記録は`<home>/cache/colab/colab.log`。
+- `status`は、VMのGPU、借りてからの時間、最後のリクエストからの時間、アカウントの1時間あたりのunitsと残高を出す。unitsの値はアカウント全体のもので、ほかのColabのセッションも含む。
+- `stop`は、トンネル、見張り、VMを片付ける（`--engine s2`でも同じ）。自分で作った`local-tts-s2`以外のセッションには触らない。
+- 始められないときは、理由を`[no_cli]`、`[auth]`、`[no_gpu]`、`[units]`、`[no_binary]`、`[cuda_mismatch]`、`[timeout]`、`[ssh]`のどれかで出す。`say`・`speak`・`api`は、設定に`fallback`があればそのエンジンに切り替える（`--engine`を付けたとき、`redo`のときは切り替えない）。
+
+```console
+uv run --project "<local-tts>/tools" local-tts engine build-colab
+```
+
+- `engine build-colab`は、ColabのVMの上でs2.cppを`<home>/cache/s2-source-revision.txt`の版で取り、`CMAKE_CUDA_ARCHITECTURES="75;80;89;90;120"`でビルドして、`<home>/cache/colab/s2`と`build-info.json`に持ち帰る。約30分かかり、その間もunitsを使う。実行ファイルがないとき（`[no_binary]`）か、ColabのCUDAが上がったとき（`[cuda_mismatch]`）だけ、承認を得てから実行する。
+
 ## 2. 話させる（say）
 
 ```console
@@ -121,7 +137,8 @@ uv run --project "<local-tts>/tools" local-tts redo "<local-tts>/tools/examples/
 - CUDA、MacのMPS、CPUの順に使う。M4のMPSで1区間あたり約6秒。
 - `redo`は指定した区間だけを作り直し、WAVの中で差し替える。ほかの区間の音は変えない。新しい区間は差し替える区間と同じ大きさにそろえてから入れ、最後にWAV全体を`loudness`の目標にそろえ直す。
 - `redo`は時刻のJSONの区間とマーカーを、長さの変わった分だけずらす。`elapsed_seconds`と`rtf_speech`は`speak`のときの値のまま。
-- `redo`には`speak`と同じ原稿、`--engine`、`--voice`を渡す。原稿が時刻のJSONの区間と合わなければ、何も変えずに止まる（`speak`し直す）。
+- `redo`には`speak`と同じ原稿と`--voice`を渡す。`--engine`がなければ、時刻のJSONの`engine`を使う（`fallback`には切り替えない）。原稿が時刻のJSONの区間と合わなければ、何も変えずに止まる（`speak`し直す）。
+- `speak`と`redo`の出力と時刻のJSONには、`engine`（`s2`や`qwen3-tts`）が入る。ColabのS2なら`remote: "colab"`と`gpu`、`fallback`に切り替えたときは`fallback_reason`（上の理由の名前）も入る。
 
 ## 5. OpenAI互換のAPI（api）
 
@@ -203,6 +220,7 @@ OS、CPUアーキテクチャ、CUDA/Metal、FFmpeg/FFplay（Macは再生用の`
 | 再生がプツプツする | 設定の`stream_start_buffer_ms_per_char`を上げる |
 | クローンした声が小さい | 録音の音量。`voice add --force`で作り直す |
 | 声が似ていない | 録音を長くする（10秒以上）、文字起こしが録音と合っているか確認 |
+| `Colab: ... [no_cli]`などで`fallback`に切り替わった | 角かっこの理由を見る。`[auth]`は`colab sessions`を実行してログインし直す。`[no_gpu]`は時間をおくか`gpu`を変える。`[units]`は残高（`colab usage`）。`[no_binary]`・`[cuda_mismatch]`は`engine build-colab`。`[ssh]`は`<home>/cache/colab/`の`ssh.sock`が残っていれば`server stop`してから使い直す |
 | サーバーが起動しない | `<home>/cache/<エンジン>-server.log`の末尾。S2でGPUメモリ不足なら`[server] gpu_layers`を下げる。PyTorchのエンジンは他のエンジンを止める |
 | APIが`401`を返す | `Authorization: Bearer <APIキー>`。キーは`<home>/api-key.txt` |
 | ほかの機器からAPIにつながらない | OSのファイアウォールでPythonを許可しているか、IPアドレスが合っているか |
@@ -211,7 +229,8 @@ OS、CPUアーキテクチャ、CUDA/Metal、FFmpeg/FFplay（Macは再生用の`
 
 | 場所 | 項目 | 意味 |
 |---|---|---|
-| 先頭 | `engine` | 既定のエンジン（`qwen3-tts`、`voxcpm2`、`omnivoice`、`s2`、`voicevox`）。省略時はQwen3-TTS。古い`backend = "s2cpp"`は`s2`として読む |
+| 先頭 | `engine` | 既定のエンジン（`s2`、`qwen3-tts`、`voxcpm2`、`omnivoice`、`voicevox`）。省略時はQwen3-TTS。`local-tts.example.toml`は`s2`（ColabのL4）。古い`backend = "s2cpp"`は`s2`として読む |
+| 先頭 | `fallback` | ColabのS2を始められないときに使うエンジン（例`qwen3-tts`）。合成を始める前にだけ切り替える。なければ切り替えずに失敗する |
 | 先頭 | `url` | S2（s2.cpp）のアドレス（既定`http://127.0.0.1:3030`） |
 | 先頭 | `voice` | 普段使う声の名前（`voice list`の名前）か`.s2voice`のパス |
 | 先頭 | `loudness` | `speak`・`say`が保存するWAVの大きさ（LUFS、既定-14＝YouTubeの推奨）。0でそろえない |
@@ -223,6 +242,8 @@ OS、CPUアーキテクチャ、CUDA/Metal、FFmpeg/FFplay（Macは再生用の`
 | `[engines.voxcpm2]` | `cfg_value`、`inference_timesteps` | ガイダンス（既定2.0）、拡散のステップ数（既定10） |
 | `[engines.voxcpm2]` | `stream_start_buffer_ms_per_char` | 生成しながら再生するとき、1文字あたり先に溜める時間（Mac既定120、ほか0） |
 | `[engines.<名前>]` | `url`、`device`、`dtype`、`timeout`、`auto_start` | アドレス、`auto`（CUDA→MPS→CPU）か`cuda`・`mps`・`cpu`、OmniVoiceの精度（GPUは既定`float16`、Qwen3-TTSは`bfloat16`）、1リクエストの待ち時間（既定600秒）、自動起動 |
+| `[engines.s2]` | `remote` | `"colab"`でS2をColabのVMで動かす。なければ手元のs2.cpp |
+| `[engines.s2]` | `gpu`、`idle_minutes`、`start_timeout` | 借りるGPU（既定`L4`）、最後のリクエストからVMを止めるまでの分（既定15）、VMが使えるまで待つ秒数（既定300） |
 | `[engines.voicevox]` | `url` | VOICEVOX ENGINEのアドレス（既定`http://127.0.0.1:50021`）。話者は先頭の`speaker` |
 | `[engines.voicevox]` | `start`、`stop`、`auto_start`、`wait` | 起動と停止のコマンド（文字列のリスト。例は`docker run`・`docker stop`）、`start`があるとき自動で起動するか（既定true）、応答を待つ秒数（既定600） |
 | `[generation]` | `stream_start_buffer_ms_per_char` | 話し始める前に、1文字あたりためる時間（途切れ対策） |
@@ -275,4 +296,4 @@ uv run --project "<local-tts>/tools" local-tts engine install qwen3-tts
 
 - `list`は、各エンジンが使える状態か、アドレス、ライセンスを表示する。`*`は既定のエンジン。
 - `install`は、`tools/engines/<名前>/uv.lock`のとおりに実行環境を`<home>/cache/engines/<名前>/.venv`へ入れ、モデルを`<home>/cache/huggingface/`へダウンロードする（既にあれば照合だけ）。WindowsはCUDA 12.8版、MacはMPS対応のPyTorchが入る。
-- S2は`install`ではなく、[セットアップ手順](setup.md)でビルドする。
+- S2は`install`ではなく、[セットアップ手順](setup.md)でビルドする。Colabで動かすS2は`build-colab`（1節）。

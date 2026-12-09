@@ -119,6 +119,12 @@ def select(config, override=None):
     return {**config, "engine": resolve(config, override)}
 
 
+def origin(config):
+    """Which engine made the audio, for the output and timing JSON: {"engine"}, plus remote and gpu
+    for S2 on Colab, plus fallback_reason when the configured engine could not start."""
+    return dict(config.get("origin") or {"engine": resolve(config)})
+
+
 def request_chars(config, name=None):
     """Characters to send per request for engines that prefer long requests (0 = one per sentence)."""
     name = name or resolve(config)

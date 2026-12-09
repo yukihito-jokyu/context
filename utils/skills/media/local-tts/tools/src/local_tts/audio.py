@@ -82,6 +82,9 @@ class Backend:
             raise AudioError(str(exc)) from exc
         self.config = config
         self.kind = engines.ENGINES[self.engine]["kind"]
+        from . import colab
+        # S2 on a Colab VM: the tunnel keeps the loopback URL; voices and the codec live there.
+        self.remote = self.kind == "s2cpp" and colab.enabled(config)
         self.url = engines.url(config, self.engine).rstrip("/")
         parsed = urllib.parse.urlsplit(self.url)
         if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
@@ -129,18 +132,25 @@ class Backend:
             if per_char is not None:
                 # With RTF > 1 the playback deficit grows with sentence length, so scale the head start.
                 params["stream_start_buffer_ms"] = round(float(per_char) * len(text))
-            if not live and runtime.codec_arg(self.config.get("server", {})) == "--codec-cpu":
+            if not live and (self.remote
+                             or runtime.codec_arg(self.config.get("server", {})) == "--codec-cpu"):
                 # Each stride re-decodes the clip so far, which on a CPU codec (Metal) doubled the
                 # time on an M5. Without playback, decode about once per sentence; 256 frames
                 # (~12 s of audio) bounds the silence; a busy machine ([server] parallel) can still
-                # take minutes for that, so allow up to 600 s. A GPU codec (CUDA's default) keeps
-                # its measured settings.
+                # take minutes for that, so allow up to 600 s. A local GPU codec (CUDA's default)
+                # keeps its measured settings. On a Colab L4 the same change took a 43 s script
+                # from 87.5 s to 67.0 s (stride 16 spent ~20% of each request re-decoding).
                 params["stream_decode_stride_frames"] = max(256, int(params["stream_decode_stride_frames"]))
                 timeout = max(self.timeout, 600)
             # These values are a wire contract, not user-selectable generation options.
             params.update(stream=True, chunked=True, output_format="pcm_s16le")
             fields = {"text": text, "params": json.dumps(params)}
-            if self.config.get("voice"):
+            if self.remote:
+                from . import colab
+                colab.touch()
+                if self.config.get("voice"):
+                    fields["voice"] = colab.voice_path(self.config["voice"])
+            elif self.config.get("voice"):
                 from . import voices
                 fields["voice"] = voices.s2_profile(self.config["voice"]).as_posix()
             payload, content_type = multipart(fields)
@@ -305,7 +315,8 @@ def render(events, backend, output, *, play=False, force=False, filler=None, fil
     handle, temporary = tempfile.mkstemp(prefix=".local-tts-", suffix=".wav", dir=output.parent)
     os.close(handle)
     started = time.perf_counter()
-    report = {"marks": [], "segments": [], "first_speech_pcm_seconds": None}
+    from . import engines
+    report = {**engines.origin(backend.config), "marks": [], "segments": [], "first_speech_pcm_seconds": None}
     frames, silence_frames, fmt, player = 0, 0, None, None
     pending = []
     wav = None
