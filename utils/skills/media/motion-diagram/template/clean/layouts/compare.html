@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>これまでとこれから</title>
+<link rel="stylesheet" href="../../../runtime/diagram.css">
+<link rel="stylesheet" href="../../base/player.css">
+<link rel="stylesheet" href="../motion/kit.css">
+<style>
+  /* この図だけの調整 */
+</style>
+</head>
+<body>
+<main id="diagram" data-size="1920x1080" data-template="clean">
+  <h1 class="dg-title">これまでとこれから</h1>
+  <p class="dg-lead">同じ仕事の、これまでとこれから</p>
+
+  <div class="dg-stage">
+    <div class="row tight">
+      <div class="panel" data-at="1" data-anim="fade">
+        <span class="tag warn">これまで</span>
+        <div class="col">
+          <div class="node" id="a1" data-at="1" data-delay="6">依頼を受ける</div>
+          <div class="node" id="a2" data-at="1" data-delay="12">手で作業する</div>
+          <div class="node warn" id="a3" data-at="2">確認を待つ</div>
+        </div>
+      </div>
+      <div class="panel" data-at="3" data-anim="fade">
+        <span class="tag ok">これから</span>
+        <div class="col">
+          <div class="node" id="b1" data-at="3" data-delay="6">依頼を受ける</div>
+          <div class="node" id="b2" data-at="3" data-delay="12">自動で処理する</div>
+          <div class="node ok" id="b3" data-at="4">すぐ届く</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="dg-note" data-at="5">待つ時間が<span class="em">なくなる</span></p>
+
+  <svg class="wires">
+    <path class="wire" data-link="#a1 #a2" data-at="1" data-delay="16"/>
+    <path class="wire warn" data-link="#a2 #a3" data-at="2"/>
+    <path class="wire" data-link="#b1 #b2" data-at="3" data-delay="16"/>
+    <path class="wire ok" data-link="#b2 #b3" data-at="4" data-flow="4"/>
+  </svg>
+</main>
+<script src="../../../runtime/diagram.js"></script>
+</body>
+</html>

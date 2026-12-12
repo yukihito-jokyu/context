@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>clean テンプレートの見本帳</title>
+<!--
+  clean テンプレートの見本帳（人が見るためのページ。init では配らない）。
+  - そのまま開く：部品と構図の完成図を縮小して並べる。上の大きさを選ぶと、同じ見本をその大きさで見せる
+  - 縮小画像を押す：その見本を再生の画面で開く（自動再生・ステップ送り・修正の列）
+  縮小画像は layouts/<名前>.html?render=1&frame=end&size=<WxH> を iframe で読む。
+  見本の説明はこの LAYOUTS にだけ書く。layouts/ に見本を足したらここにも足す（catalog が突き合わせる）。
+-->
+<style>
+  body { margin: 0; background: #eef0f3; color: #1f2937; font: 15px/1.6 -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+  .cat-head { padding: 36px 48px 8px; }
+  .cat-head h1 { margin: 0; font-size: 28px; font-weight: 800; }
+  .cat-head p { margin: 6px 0 0; color: #6b7280; }
+  .cat-sizes { display: inline-flex; gap: 4px; margin-top: 16px; padding: 3px; border-radius: 999px; background: #dde1e7; }
+  .cat-sizes button { font: inherit; font-size: 14px; border: 0; background: none; color: inherit; padding: 6px 16px; border-radius: 999px; cursor: pointer; }
+  .cat-sizes button.is-on { background: #fff; font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+  .cat-sec { padding: 20px 48px 8px; }
+  .cat-sec h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
+  .cat-sec > p { margin: 0 0 14px; color: #6b7280; }
+  .cat-grid { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding-bottom: 20px; }
+  .cat-item { width: var(--w); background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); color: inherit; text-decoration: none; display: block; }
+  .cat-item:hover { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.16); }
+  .cat-thumb { position: relative; overflow: hidden; border-bottom: 1px solid #e5e7eb; background: #fff; }
+  .cat-thumb iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .cat-body { padding: 10px 14px 12px; }
+  .cat-title { display: flex; align-items: baseline; gap: 10px; font-size: 16px; font-weight: 800; }
+  .cat-title code { font: 600 13px ui-monospace, Menlo, monospace; color: #2563eb; }
+  .cat-desc { color: #6b7280; font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="cat-head">
+  <h1>clean テンプレートの見本帳</h1>
+  <p>白地のすっきりした図解。縮小画像は完成図です。押すと、その見本を再生の画面で開きます（自動再生・ステップ送り・修正の列）。</p>
+  <div class="cat-sizes" id="sizes"></div>
+</header>
+<section class="cat-sec">
+  <h2>部品</h2>
+  <p>箱・今の印・線・関所・札・コード・グラフ・データのカードなど、図を組む部品。動かない見本（16:9 だけ）。</p>
+  <div class="cat-grid" id="parts"></div>
+</section>
+<section class="cat-sec">
+  <h2>構図</h2>
+  <p><code>init --layout &lt;名前&gt;</code> で、この見本から図を始められます。</p>
+  <div class="cat-grid" id="layouts"></div>
+</section>
+
+<script>
+// ───────── 見本帳の中身（説明はここだけに書く） ─────────
+const LAYOUTS = [
+  { id: 'parts', label: '部品の見本', desc: '箱の色・札・線の種類・コード・グラフ・画像の目印。' },
+  { id: 'flow', label: '流れ', desc: '箱を流れの向きに並べ、往復は行きと帰りの線、範囲は囲み。仕組み・処理の流れに。' },
+  { id: 'compare', label: '比べる', desc: '2つの枠を並べ、これまで（赤の札）とこれから（緑の札）。悪い例と良い例に。' },
+  { id: 'chart', label: 'グラフ', desc: '棒が伸び、数を数え上げる。いちばん大事な棒を強調し、結論を下に。' },
+  { id: 'code-flow', label: 'コードと流れ', desc: '左にコード、右に流れの図。コードの行と箱の強調が同じステップで進む。' },
+  { id: 'shot', label: '画面の説明', desc: '左に画像と番号の目印、右に番号つきの説明。画面のどこを見るか。' },
+  { id: 'sequence', label: 'やりとり', desc: '登場するものを上に並べ、矢印が上から順に行き来する。API・ツール呼び出し・認証の往復に。' },
+  { id: 'timeline', label: '時間軸', desc: '日付の印が順に並び、今の印が進む。脆弱性の経緯・版の移り変わりに。' },
+  { id: 'cycle', label: '輪', desc: '箱を円に並べ、点が回る。条件を満たしたら外へ抜ける。くり返しの仕組みに。' },
+  { id: 'stack', label: '層', desc: '帯を下から積み、上が下を上書きする。設定の優先順位・層の構造に。' },
+  { id: 'grid', label: '一覧', desc: 'カードを格子に並べ、今の印が移る。いくつもの型・機能のまとめに。' },
+  { id: 'matrix', label: '対応表', desc: '行ごとに出る表。縦長では1行を1枚のカードにする。影響を受ける版・機能の比べに。' },
+];
+const SIZES = { '16:9': '1920x1080', '1:1': '1080x1080', '4:5': '1080x1350', '9:16': '1080x1920' };
+
+(function () {
+  'use strict';
+  const q = new URLSearchParams(location.search);
+  let ratio = SIZES[q.get('size')] ? q.get('size') : '16:9';
+  const sizesEl = document.getElementById('sizes');
+  for (const r of Object.keys(SIZES)) {
+    const b = document.createElement('button');
+    b.textContent = r;
+    b.onclick = () => { ratio = r; history.replaceState(null, '', '?size=' + encodeURIComponent(r)); build(); };
+    sizesEl.appendChild(b);
+  }
+
+  function card(l, size) {
+    const [W, H] = size.split('x').map(Number);
+    const w = H > W ? 260 : 400, h = Math.round((w * H) / W);
+    const a = document.createElement('a');
+    a.className = 'cat-item';
+    a.style.setProperty('--w', w + 'px');
+    a.href = `layouts/${l.id}.html?size=${size}`;
+    a.innerHTML = `<div class="cat-thumb" style="height:${h}px"><iframe loading="eager" width="${W}" height="${H}" style="transform:scale(${w / W})"></iframe></div>` +
+      `<div class="cat-body"><div class="cat-title">${l.label}<code>${l.id}</code></div><div class="cat-desc">${l.desc}</div></div>`;
+    const frame = a.querySelector('iframe');
+    const done = new Promise((res) => frame.addEventListener('load', () => setTimeout(res, 400), { once: true }));
+    frame.src = `layouts/${l.id}.html?render=1&frame=end&size=${size}`;
+    return { a, done };
+  }
+
+  function build() {
+    window.__catalogReady = false;
+    sizesEl.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', b.textContent === ratio));
+    const parts = document.getElementById('parts'), layouts = document.getElementById('layouts');
+    parts.innerHTML = ''; layouts.innerHTML = '';
+    const waits = [];
+    for (const l of LAYOUTS) {
+      const isParts = l.id === 'parts';
+      const c = card(l, isParts ? SIZES['16:9'] : SIZES[ratio]);
+      (isParts ? parts : layouts).appendChild(c.a);
+      waits.push(c.done);
+    }
+    // catalog コマンドが撮る前に待つ印
+    Promise.all(waits).then(() => { window.__catalogReady = true; });
+  }
+  build();
+})();
+</script>
+</body>
+</html>

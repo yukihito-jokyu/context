@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>リクエストの流れ</title>
+<link rel="stylesheet" href="../../../runtime/diagram.css">
+<link rel="stylesheet" href="../../base/player.css">
+<link rel="stylesheet" href="../motion/kit.css">
+<style>
+  /* この図だけの調整 */
+</style>
+</head>
+<body>
+<main id="diagram" data-size="1920x1080" data-template="clean">
+  <h1 class="dg-title">リクエストの流れ</h1>
+  <p class="dg-lead">ブラウザからデータベースまでの1回の往復</p>
+
+  <div class="dg-stage flow">
+    <div class="node" id="browser" data-at="1" data-active="4..5">ブラウザ<span class="sub">利用者の画面</span></div>
+    <div class="group" data-at="2" data-anim="fade">
+      <span class="group-label">サーバー側</span>
+      <div class="flow">
+        <div class="node accent" id="api" data-at="2" data-active="2..4">API サーバー<span class="sub">処理を受け持つ</span></div>
+        <div class="node" id="db" data-at="3" data-active="3..4">データベース<span class="sub">データを保存</span></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="dg-note" data-at="5">画面が出るまでに、<span class="em">この往復</span>が起きている</p>
+
+  <svg class="wires">
+    <path class="wire" data-link="#browser #api" data-offset="16" data-label="① リクエスト" data-at="2" data-flow="2..4"/>
+    <path class="wire" data-link="#api #db" data-label="② 問い合わせ" data-at="3" data-delay="10"/>
+    <path class="wire accent" data-link="#api #browser" data-offset="16" data-label="③ レスポンス" data-at="4"/>
+  </svg>
+</main>
+<script src="../../../runtime/diagram.js"></script>
+</body>
+</html>
