@@ -1,0 +1,16 @@
+/* diagram.css — 実行系の土台（書き出される範囲と、線の仕組みが使う規則）。外枠の機能の見た目は template/base/player.css、図の見た目は kit.css に書く。 */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #d9dce1; }
+#diagram {
+  position: absolute; left: 50%; top: 50%;
+  transform-origin: center center;
+  overflow: hidden; box-sizing: border-box;
+  box-shadow: 0 6px 30px rgba(0, 0, 0, 0.18);
+}
+#diagram svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#diagram svg * { transform-box: fill-box; transform-origin: center; }
+#diagram .wire-label { position: absolute; white-space: nowrap; }
+#diagram .gate { position: absolute; }
+
+/* 書き出し（?render=1）：左上に原寸で置き、外の飾りを出さない */
+html.dg-render, html.dg-render body { background: transparent; }
+html.dg-render #diagram { left: 0; top: 0; transform: none; box-shadow: none; }

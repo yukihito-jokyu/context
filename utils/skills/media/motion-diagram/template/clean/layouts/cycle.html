@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>終わるまでくり返す</title>
+<link rel="stylesheet" href="../../../runtime/diagram.css">
+<link rel="stylesheet" href="../../base/player.css">
+<link rel="stylesheet" href="../motion/kit.css">
+<style>
+  /* この図だけの調整 */
+</style>
+</head>
+<body>
+<main id="diagram" data-size="1920x1080" data-template="clean">
+  <h1 class="dg-title">終わるまでくり返す</h1>
+  <p class="dg-lead">確かめて、条件を満たしたら抜ける</p>
+
+  <div class="dg-stage flow">
+    <div class="cycle" data-start="210">
+      <div class="cycle-center" data-at="1" data-anim="fade">くり返す<span class="sub">条件を満たすまで</span></div>
+      <div class="node" id="plan" data-at="1" data-now="2..3">考える</div>
+      <div class="node" id="act" data-at="1" data-delay="6" data-now="3..4">動かす</div>
+      <div class="node accent" id="check" data-at="1" data-delay="12" data-now="4..5">確かめる</div>
+    </div>
+    <div class="node ok" id="done" data-at="5">終わる<span class="sub">条件を満たした</span></div>
+  </div>
+
+  <svg class="wires">
+    <path class="wire" data-link="#plan #act" data-route="arc" data-at="2" data-flow="2..5"/>
+    <path class="wire" data-link="#act #check" data-route="arc" data-at="3" data-flow="3..5"/>
+    <path class="wire" data-link="#check #plan" data-route="arc" data-at="4" data-label="まだ" data-flow="4..5"/>
+    <path class="wire ok" data-link="#check #done" data-at="5" data-gate="pass" data-flow="5"/>
+  </svg>
+</main>
+<script src="../../../runtime/diagram.js"></script>
+</body>
+</html>

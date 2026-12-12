@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ツールを呼ぶやりとり</title>
+<link rel="stylesheet" href="../../../runtime/diagram.css">
+<link rel="stylesheet" href="../../base/player.css">
+<link rel="stylesheet" href="../motion/kit.css">
+<style>
+  /* この図だけの調整 */
+</style>
+</head>
+<body>
+<main id="diagram" data-size="1920x1080" data-template="clean">
+  <h1 class="dg-title">ツールを呼ぶやりとり</h1>
+  <p class="dg-lead">頼んでから答えが返るまでの4往復</p>
+
+  <div class="dg-stage">
+    <div class="seq" style="--n:3">
+      <div class="seq-head" data-at="1" data-stagger="5">
+        <div class="node" id="user">利用者</div>
+        <div class="node accent" id="app" data-active="2..5">AI アプリ</div>
+        <div class="node" id="tool" data-active="3..4">ツールのサーバー</div>
+      </div>
+      <div class="seq-body" data-at="1" data-anim="fade" data-delay="10">
+        <div class="msg" style="--a:1; --b:2" data-at="2" data-anim="wipe">① 頼む<span class="sub">「今日の予定を教えて」</span></div>
+        <div class="msg accent" style="--a:2; --b:3" data-at="3" data-anim="wipe">② ツールを呼ぶ</div>
+        <div class="msg back" style="--a:2; --b:3" data-at="4" data-anim="wipe-left">③ 結果を返す</div>
+        <div class="msg back" style="--a:1; --b:2" data-at="5" data-anim="wipe-left">④ 答える</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="dg-note" data-at="6">ツールを使うのは<span class="em">AI アプリ</span>。利用者は結果だけを受け取る</p>
+</main>
+<script src="../../../runtime/diagram.js"></script>
+</body>
+</html>

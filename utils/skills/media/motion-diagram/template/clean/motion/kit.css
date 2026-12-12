@@ -1,0 +1,365 @@
+/* clean：白地のすっきりした図解。細めの線、アクセントは1色。 */
+#diagram {
+  --bg: #ffffff;
+  --ink: #1f2937;      /* 文字 */
+  --sub: #6b7280;      /* 補足の文字 */
+  --line: #9ca3af;     /* 枠と線 */
+  --accent: #2563eb;   /* 主役・今の流れ */
+  --accent-soft: #eff6ff;
+  --warn: #dc2626;     /* 問題・危険 */
+  --warn-soft: #fef2f2;
+  --ok: #059669;       /* 解決・安全 */
+  --ok-soft: #ecfdf5;
+  --radius: 12px;
+  --pad-y: 72px;
+  --pad-x: 88px;
+
+  display: flex; flex-direction: column; gap: 20px;
+  padding: var(--pad-y) var(--pad-x);
+  background: var(--bg); color: var(--ink);
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  font-size: 28px; line-height: 1.45;
+  font-feature-settings: "palt";
+}
+
+/* 見出し（左上） */
+.dg-title { margin: 0; font-size: 52px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; }
+.dg-lead { margin: -4px 0 0; font-size: 26px; color: var(--sub); }
+.dg-title, .dg-lead { align-self: flex-start; } /* 箱を文字の幅にする（右上に置いた要素と重ならない） */
+
+/* 図を置く場所：残りの高さを使い、中身を真ん中に */
+.dg-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 120px; }
+
+/* 並べる */
+.row { display: flex; align-items: center; gap: 120px; }
+.col { display: flex; flex-direction: column; align-items: center; gap: 72px; }
+.row.tight, .col.tight { gap: 40px; }
+/* 流れ：横長の図では横、正方形・縦長の図では縦に並ぶ */
+.flow { display: flex; align-items: center; gap: 170px; }
+#diagram:not([data-shape="wide"]) .flow { flex-direction: column; gap: 110px; }
+
+/* 箱 */
+.node {
+  position: relative; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  min-width: 280px; padding: 28px 40px;
+  background: var(--bg); border: 2px solid var(--line); border-radius: var(--radius);
+  font-size: 34px; font-weight: 600;
+}
+.node .sub { margin-top: 4px; font-size: 22px; font-weight: 400; color: var(--sub); }
+.node .icon { font-size: 44px; line-height: 1; margin-bottom: 8px; }
+.node.accent { border-color: var(--accent); background: var(--accent-soft); }
+.node.warn { border-color: var(--warn); background: var(--warn-soft); }
+.node.ok { border-color: var(--ok); background: var(--ok-soft); }
+.node.muted { border-style: dashed; color: var(--sub); font-weight: 400; }
+.node.pill { border-radius: 999px; }
+
+/* 今の箱を強調する（data-active） */
+.node.is-active { border-color: var(--accent); box-shadow: 0 0 0 6px var(--accent-soft); }
+.node.warn.is-active { border-color: var(--warn); box-shadow: 0 0 0 6px var(--warn-soft); }
+
+/* まとまり（点線の囲み、左上にラベル） */
+.group {
+  position: relative; box-sizing: border-box;
+  padding: 56px 44px 44px;
+  border: 2px dashed var(--line); border-radius: calc(var(--radius) + 6px);
+}
+.group-label { position: absolute; top: 14px; left: 20px; font-size: 20px; font-weight: 600; color: var(--sub); }
+.group.accent { border-color: var(--accent); }
+.group.accent > .group-label { color: var(--accent); }
+
+/* 線（svg.wires の中の path.wire） */
+.wire { fill: none; stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.wire.accent { stroke: var(--accent); }
+.wire.warn { stroke: var(--warn); }
+.wire.ok { stroke: var(--ok); }
+.wire.dashed { stroke-dasharray: 8 8; }
+.wire-head { fill: var(--line); }
+.wire-head.accent { fill: var(--accent); }
+.wire-head.warn { fill: var(--warn); }
+.wire-head.ok { fill: var(--ok); }
+.wire-label {
+  padding: 2px 12px; border-radius: 999px;
+  background: var(--bg); font-size: 22px; font-weight: 600; color: var(--sub);
+}
+.wire-label.accent { color: var(--accent); }
+.wire-label.warn { color: var(--warn); }
+.wire-label.ok { color: var(--ok); }
+
+/* 小さな札 */
+.tag {
+  display: inline-block; padding: 4px 14px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-size: 20px; font-weight: 600;
+}
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+.tag.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* 大きな数字 */
+.big { font-size: 96px; font-weight: 700; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* 下の一言（結論） */
+.dg-note { margin: 0; font-size: 28px; font-weight: 600; text-align: center; }
+.dg-note .em { color: var(--accent); }
+
+/* 線の上を流れる点（data-flow） */
+.flow-dot { fill: var(--line); }
+.flow-dot.accent { fill: var(--accent); }
+.flow-dot.warn { fill: var(--warn); }
+.flow-dot.ok { fill: var(--ok); }
+
+/* 左右に分ける（横長では左右、正方形・縦長では上下）。左にコード、右に図など */
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; }
+#diagram:not([data-shape="wide"]) .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 48px; }
+.split > .dg-stage { height: 100%; }
+
+/* コード（data-focus で行を強調。強調がある間は、ほかの行を薄くする） */
+pre.code {
+  margin: 0; padding: 24px 0; border-radius: var(--radius); border: 2px solid var(--line);
+  background: #f8fafc; color: var(--ink); counter-reset: ln;
+  font: 28px/1.6 "SF Mono", Menlo, ui-monospace, monospace; white-space: pre; overflow: hidden;
+}
+pre.code code { font: inherit; display: block; }
+pre.code .ln { display: block; padding: 0 28px 0 0; counter-increment: ln; }
+pre.code .ln::before { content: counter(ln); display: inline-block; width: 2.6em; padding-right: 0.9em; text-align: right; color: var(--line); }
+pre.code.has-focus .ln { opacity: 0.35; }
+pre.code.has-focus .ln.is-focus { opacity: 1; background: var(--accent-soft); box-shadow: inset 5px 0 0 var(--accent); }
+pre.code .k { color: #7c3aed; }   /* 予約語 */
+pre.code .s { color: #059669; }   /* 文字列 */
+pre.code .n { color: #c2410c; }   /* 数字 */
+pre.code .f { color: #2563eb; }   /* 関数 */
+pre.code .c { color: #9ca3af; }   /* コメント */
+.code-title { margin: 0 0 10px; font-size: 20px; font-weight: 600; color: var(--sub); font-family: "SF Mono", Menlo, monospace; }
+
+/* 横棒グラフ：各行に style="--v:0.62"（0〜1）。伸びるのは .bar-fill に data-anim="grow" */
+.bars { display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 1400px; }
+.bar { display: grid; grid-template-columns: 8em minmax(0, 1fr) 4.5em; align-items: center; gap: 20px; }
+.bar-label { font-weight: 600; text-align: right; }
+.bar-track { height: 44px; border-radius: 8px; background: #f1f3f6; overflow: hidden; }
+.bar-fill { display: block; height: 100%; width: calc(var(--v, 0.5) * 100%); border-radius: 8px; background: var(--line); }
+.bar.accent .bar-fill { background: var(--accent); }
+.bar.warn .bar-fill { background: var(--warn); }
+.bar.ok .bar-fill { background: var(--ok); }
+.bar-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar.accent .bar-value { color: var(--accent); }
+
+/* 縦棒グラフ：各列に style="--v:0.62"。伸びるのは .col-fill に data-anim="grow-y" */
+.cols { display: flex; align-items: flex-end; justify-content: center; gap: 56px; height: 100%; max-height: 560px; }
+.col-bar { display: flex; flex-direction: column; align-items: center; gap: 12px; height: 100%; justify-content: flex-end; }
+.col-fill { display: block; width: 120px; height: calc(var(--v, 0.5) * (100% - 90px)); border-radius: 8px 8px 0 0; background: var(--line); }
+.col-bar.accent .col-fill { background: var(--accent); }
+.col-bar.warn .col-fill { background: var(--warn); }
+.col-bar.ok .col-fill { background: var(--ok); }
+.col-label { font-weight: 600; }
+.col-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 画像（スクリーンショットなど）と番号の印。印は style="left:30%; top:40%" で画像の上に置く */
+.shot { position: relative; margin: 0; max-width: 100%; max-height: 100%; }
+.shot img { display: block; max-width: 100%; max-height: 100%; border: 2px solid var(--line); border-radius: var(--radius); }
+.shot figcaption { margin-top: 10px; font-size: 20px; color: var(--sub); text-align: center; }
+.pin {
+  position: absolute; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; font-size: 26px; font-weight: 700; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.9);
+}
+.pin.warn { background: var(--warn); }
+.notes { display: flex; flex-direction: column; gap: 28px; margin: 0; padding: 0; list-style: none; }
+.notes li { display: flex; gap: 18px; align-items: flex-start; }
+.notes .num { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.notes .num.warn { background: var(--warn); }
+.notes b { display: block; }
+.notes span.sub { font-size: 22px; color: var(--sub); }
+
+/* 比べる：2つの欄。上に札、中に箱の縦の流れ */
+.panel { display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 32px 48px; border-radius: calc(var(--radius) + 6px); background: #fafafa; }
+.panel > .tag { font-size: 24px; padding: 6px 20px; }
+.panel .col { gap: 64px; }
+.bar.is-active .bar-fill { background: var(--accent); }
+.bar.is-active .bar-value, .bar.is-active .bar-label { color: var(--accent); }
+
+#diagram:not([data-shape="wide"]) pre.code { font-size: 22px; }
+
+/* 正方形の図では、左右に分けたまま詰める（上下に積むと高さが足りない） */
+#diagram[data-shape="square"] .split { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: none; gap: 40px; }
+#diagram[data-shape="square"] pre.code { font-size: 17px; }
+#diagram[data-shape="square"] pre.code .ln { padding-right: 14px; }
+#diagram[data-shape="square"] .split .node { min-width: 0; padding: 18px 22px; font-size: 28px; }
+#diagram[data-shape="square"] .split .col { gap: 64px; }
+
+/* ───────── 今の印・関所・データのカード ───────── */
+
+/* 今の印（data-now）：そのステップの間だけ太い枠と「いま」の札。過ぎたら is-done */
+.node.is-now, .card.is-now, .layer.is-now { outline: 4px solid var(--accent); outline-offset: 6px; }
+.node.is-now::after, .card.is-now::after, .layer.is-now::after {
+  content: "いま"; position: absolute; top: -22px; right: -16px; z-index: 2;
+  padding: 2px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 20px; font-weight: 700; line-height: 1.5;
+}
+
+/* 関所（線に data-gate="pass|block"）：線の途中の ✓ ／ ✕ */
+.gate {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 24px; font-weight: 800; line-height: 1; box-shadow: 0 0 0 5px var(--bg);
+}
+.gate.pass { background: var(--ok); }
+.gate.block { background: var(--warn); }
+
+/* データのカード：キーと値の行。add（足した）・del（消した）・chg（変わった） */
+.datacard { position: relative; min-width: 340px; border: 2px solid var(--line); border-radius: var(--radius); background: #f8fafc; overflow: hidden; font: 24px/1.5 "SF Mono", Menlo, ui-monospace, monospace; }
+.dc-title { margin: 0; padding: 8px 20px; border-bottom: 2px solid #e5e7eb; background: var(--bg); font-size: 20px; font-weight: 600; color: var(--sub); }
+.dc-rows { padding: 12px 0; }
+.dc-row { display: flex; gap: 14px; padding: 2px 22px 2px 17px; border-left: 5px solid transparent; white-space: nowrap; }
+.dc-row .k { color: #7c3aed; }
+.dc-row .k::after { content: ":"; color: var(--sub); }
+.dc-row.add { background: var(--ok-soft); border-left-color: var(--ok); }
+.dc-row.del { background: var(--warn-soft); border-left-color: var(--warn); color: var(--sub); text-decoration: line-through; }
+.dc-row.chg, .dc-row.is-active { background: var(--accent-soft); border-left-color: var(--accent); }
+
+/* ───────── やりとり（sequence） ───────── */
+/* .seq に style="--n:3"（登場するものの数）。.seq-head に箱、.seq-body に .msg を上から順に。
+   .msg は style="--a:1; --b:2"（左の列・右の列）。右から左へは .back（点線、data-anim="wipe-left"） */
+.seq { flex: 1; min-height: 0; align-self: stretch; width: 100%; max-width: 1500px; display: flex; flex-direction: column; }
+.seq-head { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); justify-items: center; }
+.seq-head > .node { min-width: 0; width: 78%; padding: 22px 16px; }
+.seq-body {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; padding: 20px 0;
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 12px, var(--bg) 12px 22px),
+    linear-gradient(to right, transparent calc(50% - 1.5px), var(--line) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+  background-size: 100% 100%, calc(100% / var(--n)) 100%;
+  background-repeat: no-repeat, repeat-x;
+}
+.msg {
+  --c: var(--sub);
+  position: relative; box-sizing: border-box;
+  margin-left: calc((var(--a) - 0.5) / var(--n) * 100%);
+  width: calc((var(--b) - var(--a)) / var(--n) * 100%);
+  padding: 0 24px 10px; border-bottom: 3px solid var(--c);
+  text-align: center; font-size: 28px; font-weight: 600; line-height: 1.35;
+}
+.msg::after { content: ""; position: absolute; right: -2px; bottom: -10px; border: 8.5px solid transparent; border-left: 16px solid var(--c); border-right: 0; }
+.msg.back { border-bottom-style: dashed; }
+.msg.back::after { right: auto; left: -2px; border-left: 0; border-right: 16px solid var(--c); }
+.msg.accent { --c: var(--accent); color: var(--accent); }
+.msg.warn { --c: var(--warn); color: var(--warn); }
+.msg.ok { --c: var(--ok); color: var(--ok); }
+.msg .sub { display: block; font-size: 22px; font-weight: 400; color: var(--sub); }
+#diagram:not([data-shape="wide"]) .seq-head > .node { width: 88%; font-size: 26px; padding: 16px 8px; }
+#diagram:not([data-shape="wide"]) .msg { font-size: 26px; padding: 0 10px 8px; }
+
+/* ───────── 時間軸（timeline） ───────── */
+/* .timeline の中に .tl-item（.tl-date・.tl-mark・.tl-body）。横長では横、正方形・縦長では縦に並ぶ。
+   今の項目は data-now、強調は data-active、色は .tl-item に accent・warn・ok */
+.timeline { display: flex; width: 100%; max-width: 1640px; }
+.tl-item { --c: var(--line); flex: 1; min-width: 0; display: grid; grid-template-rows: auto 36px auto; justify-items: center; align-items: start; row-gap: 14px; text-align: center; }
+.tl-date { font-size: 26px; font-weight: 700; color: var(--sub); font-variant-numeric: tabular-nums; }
+.tl-mark { position: relative; width: 100%; height: 36px; }
+.tl-mark::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: var(--line); }
+.tl-item:first-child .tl-mark::before { left: 50%; }
+.tl-item:last-child .tl-mark::before { right: 50%; }
+.tl-mark::after { content: ""; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; box-sizing: border-box; border-radius: 50%; border: 4px solid var(--c); background: var(--bg); }
+.tl-body { padding: 0 14px; font-size: 34px; font-weight: 700; line-height: 1.35; }
+.tl-body .sub { display: block; margin-top: 4px; font-size: 22px; font-weight: 400; color: var(--sub); }
+.tl-item.accent, .tl-item.is-active { --c: var(--accent); }
+.tl-item.warn { --c: var(--warn); }
+.tl-item.ok { --c: var(--ok); }
+.tl-item.is-done .tl-mark::after, .tl-item.is-now .tl-mark::after { background: var(--c); }
+.tl-item.is-now { --c: var(--accent); }
+.tl-item.is-now .tl-mark::after { width: 36px; height: 36px; margin: -18px 0 0 -18px; box-shadow: 0 0 0 7px var(--accent-soft); }
+.tl-item.is-now .tl-date { color: var(--accent); }
+.tl-item.warn .tl-date, .tl-item.warn .tl-body > b { color: var(--warn); }
+#diagram:not([data-shape="wide"]) .timeline { flex-direction: column; max-width: 860px; }
+#diagram:not([data-shape="wide"]) .tl-item { grid-template-columns: 7.5em 44px minmax(0, 1fr); grid-template-rows: none; column-gap: 22px; align-items: center; text-align: left; }
+#diagram:not([data-shape="wide"]) .tl-date { justify-self: end; }
+#diagram:not([data-shape="wide"]) .tl-body { justify-self: start; padding: 22px 0; }
+#diagram:not([data-shape="wide"]) .tl-mark { width: 44px; height: 100%; }
+#diagram:not([data-shape="wide"]) .tl-mark::before { left: 50%; right: auto; top: 0; bottom: 0; width: 3px; height: auto; margin: 0 0 0 -1.5px; }
+#diagram:not([data-shape="wide"]) .tl-item:first-child .tl-mark::before { left: 50%; top: 50%; }
+#diagram:not([data-shape="wide"]) .tl-item:last-child .tl-mark::before { right: auto; bottom: 50%; }
+
+/* ───────── 層（stack） ───────── */
+/* .stack の中に .layer（.layer-name・.layer-items の中に span・.layer-note）。上の層から順に書き、data-at で下から積む。
+   横に .stack-side（上下の意味：強い／弱い など）を置ける */
+.stack-wrap { display: flex; align-items: stretch; gap: 32px; width: 100%; max-width: 1500px; }
+.stack { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.layer { position: relative; display: grid; grid-template-columns: 8.5em minmax(0, 1fr) auto; align-items: center; column-gap: 24px; padding: 20px 30px; border: 2px solid var(--line); border-radius: var(--radius); background: #f8fafc; }
+.layer-name { font-size: 34px; font-weight: 700; }
+.layer-items { display: flex; flex-wrap: wrap; gap: 10px; }
+.layer-items > span { padding: 4px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 22px; }
+.layer-note { font-size: 22px; color: var(--sub); text-align: right; }
+.layer.accent, .layer.is-active { border-color: var(--accent); background: var(--accent-soft); }
+.layer.is-active .layer-name { color: var(--accent); }
+.layer.warn { border-color: var(--warn); background: var(--warn-soft); }
+.layer.ok { border-color: var(--ok); background: var(--ok-soft); }
+.layer.muted { border-style: dashed; background: var(--bg); color: var(--sub); }
+.stack-side { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; font-size: 22px; font-weight: 700; color: var(--sub); }
+.stack-side > i { flex: 1; width: 3px; position: relative; background: var(--line); }
+.stack-side > i::before { content: ""; position: absolute; top: -2px; left: 50%; margin-left: -9px; border: 9px solid transparent; border-bottom: 15px solid var(--line); border-top: 0; }
+#diagram[data-shape="tall"] .layer { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+#diagram[data-shape="tall"] .layer-note { text-align: left; }
+#diagram:not([data-shape="wide"]) .layer-name { font-size: 30px; }
+
+/* ───────── 一覧のカード（grid） ───────── */
+/* .grid に style="--cols:3"（横長での列の数。正方形・縦長は --cols-narrow、既定 2）。中に .card（.card-num・b・.sub） */
+.grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 24px; width: 100%; max-width: 1640px; }
+#diagram:not([data-shape="wide"]) .grid { grid-template-columns: repeat(var(--cols-narrow, 2), minmax(0, 1fr)); gap: 18px; }
+.card { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 24px 28px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.card b { font-size: 34px; line-height: 1.3; }
+.card .sub { font-size: 22px; color: var(--sub); line-height: 1.45; }
+.card .icon { font-size: 40px; line-height: 1; }
+.card-num { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #eef0f3; color: var(--sub); font-size: 20px; font-weight: 700; }
+.card.accent, .card.is-active { border-color: var(--accent); background: var(--accent-soft); }
+.card.accent .card-num, .card.is-active .card-num { background: var(--accent); color: #fff; }
+.card.warn { border-color: var(--warn); background: var(--warn-soft); }
+.card.ok { border-color: var(--ok); background: var(--ok-soft); }
+.card.muted { border-style: dashed; color: var(--sub); }
+#diagram:not([data-shape="wide"]) .card { padding: 18px 20px; }
+#diagram:not([data-shape="wide"]) .card b { font-size: 30px; }
+
+/* ───────── 対応表（matrix） ───────── */
+/* <table class="matrix">。印は <i class="mk yes|no|part"></i>。行の強調は data-active。
+   縦長の図では、1行を1枚のカードにする（欄の前に列の見出しが出る） */
+table.matrix { border-collapse: separate; border-spacing: 0; font-size: 32px; max-width: 100%; }
+.matrix th, .matrix td { padding: 20px 44px; text-align: center; border-bottom: 2px solid #eef0f3; }
+.matrix thead th { padding-top: 0; font-size: 24px; font-weight: 600; color: var(--sub); border-bottom: 2px solid var(--line); }
+.matrix tbody th { text-align: left; font-weight: 700; }
+.matrix tr.is-active > * { background: var(--accent-soft); }
+.matrix tr.is-active > th { color: var(--accent); box-shadow: inset 5px 0 0 var(--accent); }
+.mk { font-style: normal; font-weight: 800; margin-right: 0.3em; }
+.mk.yes { color: var(--ok); } .mk.yes::before { content: "✓"; }
+.mk.no { color: var(--warn); } .mk.no::before { content: "✕"; }
+.mk.part { color: var(--sub); } .mk.part::before { content: "△"; }
+#diagram[data-shape="tall"] table.matrix, #diagram[data-shape="tall"] .matrix tbody { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+#diagram[data-shape="tall"] .matrix thead { display: none; }
+#diagram[data-shape="tall"] .matrix tr { display: flex; flex-direction: column; gap: 4px; padding: 18px 26px; border: 2px solid var(--line); border-radius: var(--radius); }
+#diagram[data-shape="tall"] .matrix tr.is-active { border-color: var(--accent); background: var(--accent-soft); }
+#diagram[data-shape="tall"] .matrix th, #diagram[data-shape="tall"] .matrix td { padding: 2px 0; border: 0; text-align: left; background: none; box-shadow: none; }
+#diagram[data-shape="tall"] .matrix tbody th { padding-bottom: 6px; }
+#diagram[data-shape="tall"] .matrix td::before { content: attr(data-h); display: inline-block; min-width: 6.5em; font-size: 22px; color: var(--sub); }
+
+/* ───────── 輪（cycle） ───────── */
+/* .cycle の中の .node を、上から時計回りに円の上に置く（実行系が置く）。線は data-route="arc"。
+   真ん中に .cycle-center（くり返す名前など）。外へ抜ける箱は .cycle の外に置き、ふつうの線でつなぐ */
+.cycle { position: relative; flex: none; height: min(100%, 700px); aspect-ratio: 1; }
+.cycle > .node { position: absolute; min-width: 0; padding: 22px 34px; font-size: 34px; white-space: nowrap; }
+.cycle-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 30px; font-weight: 700; color: var(--sub); pointer-events: none; }
+.cycle-center .sub { font-size: 22px; font-weight: 400; }
+#diagram[data-shape="square"] .flow:has(> .cycle) { flex-direction: row; gap: 70px; }
+#diagram[data-shape="square"] .cycle { height: min(100%, 540px); }
+#diagram[data-shape="square"] .cycle > .node { font-size: 30px; padding: 18px 24px; }
+
+/* ───────── 正方形・縦長での詰め方（sequence〜cycle） ───────── */
+.matrix th, .matrix td { white-space: nowrap; }
+#diagram[data-shape="square"] table.matrix { font-size: 28px; }
+#diagram[data-shape="square"] .matrix th, #diagram[data-shape="square"] .matrix td { padding: 16px 22px; }
+#diagram[data-shape="square"] .matrix thead th { padding-top: 0; font-size: 22px; }
+#diagram[data-shape="tall"] .msg { font-size: 28px; }
+#diagram[data-shape="tall"] .msg .sub { font-size: 22px; }
+#diagram[data-shape="tall"] .timeline { max-width: none; }
+#diagram[data-shape="tall"] .tl-body { padding: 40px 0; font-size: 38px; }
+#diagram[data-shape="tall"] .tl-body .sub { font-size: 24px; }
+#diagram[data-shape="tall"] .tl-date { font-size: 27px; }
+#diagram[data-shape="tall"] .grid { gap: 22px; }
+#diagram[data-shape="tall"] .card { padding: 30px 26px; gap: 10px; }
+#diagram[data-shape="tall"] .card b { font-size: 34px; }
+#diagram[data-shape="tall"] .card .sub { font-size: 23px; }
+#diagram[data-shape="tall"] .cycle { height: min(100%, 860px); }
