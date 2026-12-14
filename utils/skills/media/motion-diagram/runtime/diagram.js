@@ -197,6 +197,8 @@
   const N = Math.max(
     recs.reduce((n, r) => Math.max(n, r.at, r.until || 0), 0),
     codes.reduce((n, c) => Math.max(n, ...c.focus.map((f) => f.step)), 0),
+    // 強調・今の印が移るだけのステップも数える（"4..5" なら 5 で外れる）
+    actives.reduce((n, a) => Math.max(n, a.from, Number.isFinite(a.to) ? a.to : 0), 0),
   );
   const STATIC = root.hasAttribute('data-static') || N === 0;
   const start = (k) => LEAD + (k - 1) * STEP;

@@ -325,7 +325,7 @@ const INSPECT = `(() => {
     if (r.left < R.left - 1 || r.top < R.top - 1 || r.right > R.right + 1 || r.bottom > R.bottom + 1) out.push('画面の外にはみ出しています: ' + name(el));
     if (!(el instanceof SVGElement) && getComputedStyle(el).overflow !== 'visible' && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) out.push('文字が箱に収まっていません: ' + name(el));
   }
-  const boxes = Array.from(root.querySelectorAll('.node, .wire-label, .tag, .dg-title, .dg-lead, .dg-note, .big, .gate, .card')).filter(shown);
+  const boxes = Array.from(root.querySelectorAll('.node, .wire-label, .tag, .dg-title, .big, .gate, .card, .tile, .thing > b, .thing > .sub, .term, .file, .folder-name, .group-label')).filter(shown);
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i], b = boxes[j];
     if (a.contains(b) || b.contains(a)) continue;
