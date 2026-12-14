@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>git init で起きること</title>
+<link rel="stylesheet" href="../../../runtime/diagram.css">
+<link rel="stylesheet" href="../../base/player.css">
+<link rel="stylesheet" href="../motion/kit.css">
+<style>
+  /* この図だけの調整 */
+  .files-in { display: grid; grid-template-columns: auto auto; gap: 110px 40px; align-items: start; }
+  #refs { padding-top: 30px; }
+  #main { margin-left: 230px; }
+  .dg-stage.flow { gap: 110px; }
+  #diagram:not([data-shape="wide"]) .dg-stage.flow { gap: 40px; }
+  #diagram:not([data-shape="wide"]) .files-in { gap: 76px 24px; }
+  #diagram:not([data-shape="wide"]) #main { margin-left: 250px; }
+</style>
+</head>
+<body>
+<main id="diagram" data-size="1920x1080" data-template="clean">
+  <h1 class="dg-title">git init で起きること</h1>
+
+  <div class="dg-stage flow">
+    <div class="term" id="term" data-at="1">
+      <div class="term-bar"><i></i><i></i><i></i></div>
+      <pre><span class="p">~/my-app $</span> git init
+<span class="out">Initialized empty Git
+repository in ~/my-app/.git/</span></pre>
+    </div>
+
+    <div class="folder" id="app" data-at="1">
+      <span class="folder-name">my-app/</span>
+      <div class="folder accent" id="git" data-at="2" data-anim="scale">
+        <span class="folder-name">.git/</span>
+        <div class="files-in">
+          <div class="file orange" id="head" data-at="3"><div class="paper"><b>HEAD</b><code>ref: refs/heads/main</code></div></div>
+          <div class="file orange" id="config" data-at="3" data-delay="8"><div class="paper"><b>config</b><code>[core] bare = false</code></div></div>
+          <div class="folder purple" id="refs" data-at="4" data-delay="8"><span class="folder-name">refs/heads/</span>
+            <div class="file missing" id="main" data-at="5" data-anim="pop"><div class="paper"><b>main</b><span class="sub">まだない</span></div></div>
+          </div>
+          <div class="folder purple empty" id="objects" data-at="4"><span class="folder-name">objects/</span><span class="empty-note">空：コミットはまだない</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <svg class="wires">
+    <path class="wire accent" data-link="#term #app" data-label="作る" data-at="2" data-flow="2..3"/>
+    <path class="wire warn dashed" data-link="#head #main" data-label="指す先" data-at="5" data-delay="10"/>
+  </svg>
+</main>
+<script src="../../../runtime/diagram.js"></script>
+</body>
+</html>

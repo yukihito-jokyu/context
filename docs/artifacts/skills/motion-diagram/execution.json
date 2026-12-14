@@ -2,28 +2,28 @@
   "schema_version": 1,
   "skill": "motion-diagram",
   "skill_source": "utils/skills/media/motion-diagram/SKILL.md",
-  "skill_sha256": "2046c2f426a7a901325d74f678e5a9561b6d9f220f876177c37773b2ba85ebeb",
-  "recorded_at": "2026-12-12T09:08:33.627Z",
+  "skill_sha256": "e195b4ddc095c99e41c450c3687ca85935c2e1bfb3dfa169b12cbed840ae2249",
+  "recorded_at": "2026-12-14T13:34:56.917Z",
   "executor": "Claude Code（サブエージェント）",
   "runner": {
     "kind": "subagent",
-    "agent_id": "a441fc2c9c91439c1",
-    "task": "motion-diagramのSKILL.md・references/authoring.md・template/clean/style.mdを読んで、「HTTPSの通信が始まるまで（TLSのハンドシェイク）」をsequenceの構図・16:9の新しい図としてinitから作業用フォルダに書き、check・export（--png --gif --mp4 --html --steps）を実行し、完成図と各ステップの画像を見て確かめ、公開成果物にする"
+    "agent_id": "a9d7d22ed9a699b6f",
+    "task": "motion-diagramのSKILL.md・references/authoring.md・template/clean/style.md・layouts/sequence.htmlを読んで、input.mdの依頼（HTTPSの通信が始まるまで＝TLSのハンドシェイクを、ブラウザとサーバーのやりとりの図に。16:9、PNG・GIF・MP4・1ファイルのHTML）を、「最初に守ること」（わかりやすさ最優先、ものはその形で描く）に従ってinitから作業用フォルダに書き、checkをエラー0件にし、export --png --stepsの画像を見て確かめ、export（PNG・GIF・MP4・HTML）で書き出して公開成果物にする"
   },
   "input": "input.md",
-  "summary": "TLS 1.3 のハンドシェイクを、ブラウザとサーバーのやりとりの図（構図 sequence、テンプレート clean、16:9・1920x1080）にしました。7ステップで、ClientHello → ServerHello → 証明書・署名・Finished → Finished → 暗号化した HTTP の通信 の順に矢印が増え、最後に「鍵を決めて相手を確かめるのは1往復」という結論が出ます。自動再生で12.9秒です。書き出しはPNG、GIF（960x540）、MP4（1920x1080・30fps）、1ファイルのHTML、各ステップの画像です。",
-  "stage": "init から check・export（PNG・GIF・MP4・1ファイルのHTML・各ステップの画像）まで。完成図・ステップ4・各ステップの一覧をRead で見て確かめた。ブラウザでの再生の操作（自動再生・ステップ送り・修正の列）、GIF と1ファイルのHTMLを目で見る確認、16:9 以外の大きさは未実施。MP4 は公開物に版の文字列を残さないため、再エンコードせずにコンテナのメタデータと H.264 の SEI を取り除いた",
+  "summary": "TLS 1.3 のハンドシェイクを、ブラウザとサーバーのやりとりの図（構図 sequence を土台、テンプレート clean、16:9・1920x1080）にしました。ブラウザとサーバーはアイコンで描き、① ClientHello → ② ServerHello → 両側に「同じ鍵」の札 → 「ここから暗号化」の緑の帯と ③ 証明書・署名・Finished → ④ Finished → 青の ⑤ HTTP の通信（両向き）の7ステップで、自動再生は12.9秒です。鍵の札と暗号化の帯はテンプレートの見本にない形で、図の<style>で作りました。書き出しはPNG、GIF（960x540）、MP4（1920x1080・30fps）、1ファイルのHTML、各ステップの画像です。",
+  "stage": "init から check・export（PNG・GIF・MP4・1ファイルのHTML・各ステップの画像）まで。完成図・各ステップの一覧・MP4の12.5秒の1コマをReadで見て確かめた。ブラウザでの再生の操作（自動再生・ステップ送り・修正の列）、GIFと1ファイルのHTMLを目で見る確認、16:9以外の大きさは未実施。MP4は公開物に版の文字列を残さないため、再エンコードせずにコンテナのメタデータとH.264のSEIを取り除いた",
   "checks": [
     "SKILL.md、references/authoring.md、template/clean/style.md、layouts/sequence.html を読んでから書いた。スキルのフォルダは編集していない",
-    "check を2回実行し、どちらも「1920x1080、7ステップ、12.9秒／エラー 0件」だった（check.log）",
-    "完成図の PNG とステップ4の画像を Read で見て、文字の切れや重なりがなく、青は ⑤ と結論の語だけであることを確かめた",
-    "steps.png（各ステップを4列2段）を Read で見て、やりとりが1ステップに1つずつ増えることを確かめた",
-    "ffprobe で、MP4 が 1920x1080・12.9秒・387コマ、GIF が 960x540 であることを確かめた",
+    "check は「1920x1080、7ステップ、12.9秒／エラー 0件」だった（check.log）",
+    "完成図の PNG を Read で見て、ブラウザとサーバーがアイコンで描かれ、文字の切れや重なりがなく、鍵の札と暗号化の帯が矢印と重ならないことを確かめた",
+    "steps.png（各ステップを4列2段）を Read で見て、1ステップに1つずつ増えることを確かめた",
+    "ffprobe で、MP4 が 1920x1080・12.9秒・387コマ、GIF が 960x540・194コマであることを確かめた",
     "版の文字列を取り除いた MP4 は、387コマすべてを読め、12.5秒の1コマが完成図と同じだった",
-    "全ファイルに手元の絶対パスとブラウザ・エンコーダーの版の文字列がないことを確かめ、公開環境の検査は 0 findings だった"
+    "公開フォルダの全ファイルに、手元の絶対パスとブラウザ・エンコーダーの版の文字列がないことを grep で確かめた"
   ],
   "preview": "steps.png",
-  "preview_alt": "「HTTPSの通信が始まるまで」の図の各ステップ（0〜7）を4列2段に並べた一覧画像。何もない状態から、ブラウザとサーバーの箱が出て、① ClientHello、② ServerHello、③ 証明書・署名・Finished、④ Finished、青の ⑤ 暗号化した HTTP の通信 の矢印が上から順に増えていき、最後のコマでは下に「鍵を決めて相手を確かめるのは1往復。そのあと HTTP を暗号化して送る」が出る",
+  "preview_alt": "「HTTPSの通信が始まるまで（TLS 1.3 のハンドシェイク）」の図の各ステップ（0〜7）を4列2段に並べた一覧画像。見出しだけの状態から、青い窓のアイコンのブラウザと橙のラックのアイコンのサーバーが出て、① ClientHello、② ServerHello の矢印が増え、両側に緑の「同じ鍵」の札が出る。続いて緑の点線の帯「ここから暗号化」の中に、錠前の付いた ③ 証明書・署名・Finished、④ Finished、青の両向きの ⑤ HTTP の通信 が順に出る",
   "preview_note": "書き出しの `--steps`（各ステップの終わりの画面）を並べたもの。完成図だけの画像は tls-handshake.png です。",
   "downloads": [
     {
@@ -56,13 +56,13 @@
   "artifacts": [
     {
       "file": "check.log",
-      "sha256": "c8d907430623bdfed06613f787dc7dcd8ea0b5b824421eae446bfb3b78336343",
-      "bytes": 85
+      "sha256": "41c1cf7d5e2b0b6374f06ec047b46c2622bf5d5c4bfc2b3e24574419275a9eea",
+      "bytes": 71
     },
     {
       "file": "index.html",
-      "sha256": "70dbc1eab7f9c9cc98a178b987a27a32c333a151eb2c1b0e66e55ff9b763bb22",
-      "bytes": 2218
+      "sha256": "16b10844f28a5f883ea6b9b68d447da558f5f6b3c1f6ae41182a90e0d3b103d2",
+      "bytes": 4015
     },
     {
       "file": "input.md",
@@ -71,33 +71,33 @@
     },
     {
       "file": "output.md",
-      "sha256": "2c4e8bbe98df55bec7160a0ec131e3185be0833b856ecf2fabfb7230b99bd2f5",
-      "bytes": 3067
+      "sha256": "2747bdfbb1a7723b80850b86fcfff0692bc8c3a95fe747201df736d8e0ba879a",
+      "bytes": 4639
     },
     {
       "file": "steps.png",
-      "sha256": "b2af5e65889b91d80dfa134bd049459d08283936fde3ee231f16695dcd26a06f",
-      "bytes": 96979
+      "sha256": "c6a50e3435249aa022d296f123c07786ecca04d4ed4a606bcc319e652be59e5a",
+      "bytes": 137007
     },
     {
       "file": "tls-handshake.gif",
-      "sha256": "dc9b11598c9d08bc3dd5011cdc4bf1c9a3dfe53973afafa1ab4fdcf3bb5cf870",
-      "bytes": 173005
+      "sha256": "a7154f2e0d540dc3a838de0200601ffebeb6065f81e101f887af64c5a0147767",
+      "bytes": 350858
     },
     {
       "file": "tls-handshake.html",
-      "sha256": "f383f95d4e8105737cc3dc05cb71a748e7b67654cd41ad970d0652e20af6c1c6",
-      "bytes": 82981
+      "sha256": "fa2babdf5ce66e857151c36efde9076a9ccedd1e6e9ef44d8ee7b01e768a3722",
+      "bytes": 106167
     },
     {
       "file": "tls-handshake.mp4",
-      "sha256": "a0dd544145e6b514618012c44daf477a58eadae3438114757457749c1e3d717a",
-      "bytes": 264581
+      "sha256": "e9d02d64135d3eecd32f0c6be282a69f19f1145345a405e965495cbeefe8772b",
+      "bytes": 423854
     },
     {
       "file": "tls-handshake.png",
-      "sha256": "986c11f76e2efa020e279cb56da890c8922a12f8e4e4fc019440d94c7f799979",
-      "bytes": 159889
+      "sha256": "a9cf55dbc9ec96f5fd6d3aaf41ccd25c4270b35615b434539c39bc3e3b2c6bd2",
+      "bytes": 156182
     }
   ],
   "source_files": [
@@ -107,11 +107,11 @@
     },
     {
       "file": "SKILL.md",
-      "sha256": "2046c2f426a7a901325d74f678e5a9561b6d9f220f876177c37773b2ba85ebeb"
+      "sha256": "e195b4ddc095c99e41c450c3687ca85935c2e1bfb3dfa169b12cbed840ae2249"
     },
     {
       "file": "references/authoring.md",
-      "sha256": "108a165b9cdfc304a3f76f54d2a742140ed1e474e5b60fbeba32b9fd204baf04"
+      "sha256": "4d6f3f1c42889faef16545514912f4152653feb85094e417319d4774c8b5020c"
     },
     {
       "file": "references/template-from-pptx.md",
@@ -127,11 +127,11 @@
     },
     {
       "file": "runtime/diagram.js",
-      "sha256": "edef9843e7cf333c57f852f5646829bd156386dbbc8a043e67b6cd120230f5df"
+      "sha256": "6e1aeafd533130fab0e438bc5e7abfdf3d664b2eaab81419d5b908ecc235fabb"
     },
     {
       "file": "scripts/diagram.mjs",
-      "sha256": "569e16049284620b5f59199d10d5ca39fff790b484740dab12104548717a51bf"
+      "sha256": "d851349f9f32f6e07ae9b0b8f4c496a11d47115824be533e42093eded6d8971b"
     },
     {
       "file": "template/base/player.css",
@@ -139,31 +139,35 @@
     },
     {
       "file": "template/clean/index.html",
-      "sha256": "7aad27c81401210e481904bdd35e58f4ebe7a863de6832a73efca3d0f9583de1"
+      "sha256": "176b77a1bd5c04511b6064c94e6001ba5973e0974dc52787dc80951e0e9f6661"
     },
     {
       "file": "template/clean/layouts/chart.html",
-      "sha256": "e581d0429c0f4bed3573c7e0ca3cf876405e3ec2c9a0510c8f3075d64d682735"
+      "sha256": "fbf1f1b7aa4316df817cdaf7ad3da8f624fdb9dd7f2890eb18cc638448b9d175"
     },
     {
       "file": "template/clean/layouts/code-flow.html",
-      "sha256": "ad5aab3015508d904c31dc3e77f29bb4229478b189e7cb60778cc6bde39b817f"
+      "sha256": "1cfa1eba0962d23b2918cfb64ce7395b3121df06fe3da1ae6b881004c1f62336"
     },
     {
       "file": "template/clean/layouts/compare.html",
-      "sha256": "20255e5a7b9d18bc75be8fd6d0e5eb1f6cf490c399fc9c9ce70afd38ca742a43"
+      "sha256": "c44732d7ba4c9183a732aa4f282eebbdcf0d4f092cf7d0e9f2d00999ec874c32"
     },
     {
       "file": "template/clean/layouts/cycle.html",
-      "sha256": "779269c9eee46de26cc423425b0c18d4bab97cb46a46931bf96a68cb46fb94c4"
+      "sha256": "f999a3678f1e6f65aa723f7c6649ccf739ad55d1865a3f74c939c92ae3f9b459"
+    },
+    {
+      "file": "template/clean/layouts/files.html",
+      "sha256": "a9a9791450e0ff434dc5b799c2f4f6c37838de3b1c4619f61800cc180f62e5c5"
     },
     {
       "file": "template/clean/layouts/flow.html",
-      "sha256": "09359600b218849115bc02ef23435ce399f244e514047431176693f64c0e551c"
+      "sha256": "ec099f4b23ddd09603df341a2c1ebd94c7bb2ce417f3e8f8befcd1ecf70d9f5a"
     },
     {
       "file": "template/clean/layouts/grid.html",
-      "sha256": "7ea9b1ed10316ded88937fb24acb3b844f77125d64e3ecae095f88ce9edc3f08"
+      "sha256": "f93009190af6215d4fe6b3f16b2966ae40ac1abca4196b9a279611495cd7a140"
     },
     {
       "file": "template/clean/layouts/images/screen.svg",
@@ -171,36 +175,36 @@
     },
     {
       "file": "template/clean/layouts/matrix.html",
-      "sha256": "be79c86ce9a08f825fbc5092ceb1c24f492993153c0bc172aeda9c16fac72f28"
+      "sha256": "729c86efd49a12ea0e60913efcbd3fb424636f16806f6cb5ffe0b6267d43ba5c"
     },
     {
       "file": "template/clean/layouts/parts.html",
-      "sha256": "fb7ae8fa627a03c8f0d8e2efcfc584024a2d9d5537919319866ef02ec2339701"
+      "sha256": "a1c1b6f6d7999e1094a1ed46df61bec73f63fbce8598ee32d9608271e6ab3151"
     },
     {
       "file": "template/clean/layouts/sequence.html",
-      "sha256": "bfc553ce7befd75036ec9e58e49882355162b7eb1f1a5b54746805fe7c755e92"
+      "sha256": "d8217771beb9b59f6c7639768af4455ca27e4008750269b3b6bac87b5612b32d"
     },
     {
       "file": "template/clean/layouts/shot.html",
-      "sha256": "b4b887d32aa98ce0b7891d27a94f1cb136440f156ced3a4cefb6f4608d9a0dd0"
+      "sha256": "b9f8f085c7c40699969ddee94ae3c79dc35cdb7013491fac74af35a15afedd51"
     },
     {
       "file": "template/clean/layouts/stack.html",
-      "sha256": "6594e2c73a2fc8601b89ba6710cc5800081ebe8c9cd682ca313906c4bf94ea7c"
+      "sha256": "fe39e756434c4b20be485e06149581aa6aaf964d8a7ff58b065b76d1c521762d"
     },
     {
       "file": "template/clean/layouts/timeline.html",
-      "sha256": "8e6b3b8a985414e9e42aa190bf0d70c572f31e106622d4903995ce51b26c57c2"
+      "sha256": "4c690a182ccf757878a6e3edebe882ae8967911d0788b2534deaa97ab535c6b1"
     },
     {
       "file": "template/clean/motion/kit.css",
-      "sha256": "24e2b92597bda0696eccac8bb5fe1829f86fcf4cf08dc597f3dbaad37dd08e07"
+      "sha256": "d7d7035a36de29e86f5d1157c6e1433a74d5fe9377db596417089f9d6bb17f45"
     },
     {
       "file": "template/clean/style.md",
-      "sha256": "24bfe8feec694724401b398f36fb8675132e47e328704bd76a315a2450ec2ca8"
+      "sha256": "9b6811a755fd56768e8bbfee3920490f8aa3f7d74f451bf1f06ee39327d8b350"
     }
   ],
-  "source_sha256": "ae68c3c6bf9bfc38e2c6ba7c6d5645444c9c04d298784655b3f1fb8a7bef8d53"
+  "source_sha256": "24e117e472fe760a94c4c97228acecd21e0166f982a8e42cadb29cc9a8a9f0b9"
 }

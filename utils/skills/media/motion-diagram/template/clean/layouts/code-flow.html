@@ -13,7 +13,6 @@
 <body>
 <main id="diagram" data-size="1920x1080" data-template="clean">
   <h1 class="dg-title">キャッシュを先に見る</h1>
-  <p class="dg-lead">コードの行と、そのとき起きていること</p>
 
   <div class="split">
     <div>
@@ -28,17 +27,17 @@
     </div>
     <div class="dg-stage">
       <div class="col">
-        <div class="node" id="caller" data-at="1" data-active="1..2">呼び出し元</div>
-        <div class="node accent" id="cache" data-at="2" data-active="2..3">キャッシュ<span class="sub">すぐ返せる</span></div>
-        <div class="node" id="db" data-at="3" data-active="3..4">データベース<span class="sub">遅いが確実</span></div>
+        <div class="thing side" data-at="1"><div class="tile" id="caller" data-active="1..2"><i class="ic ic-code"></i></div><b>呼び出し元</b><span class="sub">getUser(id)</span></div>
+        <div class="thing side accent" data-at="2"><div class="tile" id="cache" data-active="2..3"><i class="ic ic-bolt"></i></div><b>キャッシュ</b><span class="sub">すぐ返せる</span></div>
+        <div class="thing side purple" data-at="3"><div class="tile" id="db" data-active="3..4"><i class="ic ic-db"></i></div><b>データベース</b><span class="sub">遅いが確実</span></div>
       </div>
     </div>
   </div>
 
   <svg class="wires">
     <path class="wire" data-link="#caller #cache" data-offset="18" data-label="① 探す" data-at="2"/>
-    <path class="wire dashed" data-link="#cache #db" data-offset="18" data-label="② なければ読む" data-at="3" data-flow="3..4"/>
-    <path class="wire" data-link="#db #cache" data-offset="18" data-label="③ 覚える" data-at="4"/>
+    <path class="wire purple dashed" data-link="#cache #db" data-offset="18" data-label="② なければ読む" data-at="3" data-flow="3..4"/>
+    <path class="wire purple" data-link="#db #cache" data-offset="18" data-label="③ 覚える" data-at="4"/>
     <path class="wire accent" data-link="#cache #caller" data-offset="18" data-label="④ 返す" data-at="5"/>
   </svg>
 </main>
