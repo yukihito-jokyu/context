@@ -59,6 +59,7 @@
 | [write-requirement-document](documentation/write-requirement-document/SKILL.md) | 会話・議事録から、前提・図・要件がつながるHTMLの要件定義書とMermaid原本・PNGを作る。[plugin配布](../plugins/write-requirement-document/README.md)を使う。 |
 | [write-basic-design-document](documentation/write-basic-design-document/SKILL.md) | 会話・議事録から構成・画面・データ・外部連携と採用理由を図付きMarkdown・HTMLにする。hooksの配布単位はpluginとし、配布物は未作成。 |
 | [write-detailed-design-document](documentation/write-detailed-design-document/SKILL.md) | 要件と基本設計から、処理・境界・物理データ・画面・競合・障害時動作をつなぐ詳細設計書を作る。保存先を依頼に合わせ、設計台帳からMarkdown・HTML・項目直下のMermaidとPNGを生成し、参照先の必要条件を引用・抜粋で示す。 |
+| [write-article](documentation/write-article/SKILL.md) | ユーザーが伝えたい流れをもとに、探索的に調べた情報を research.md に残して普通の言葉で説明し、motion-diagram の図を添えた Markdown の記事を書く。 |
 
 ## Skillの作成・管理（`authoring/`）
 
